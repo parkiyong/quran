@@ -8,7 +8,7 @@ tags:
 status: stable
 generated:
   by: antigravity/1.0
-  at: "2026-12-12T10:15:18Z"
+  at: "2026-12-12T11:10:00Z"
 ---
 
 # Key Entrypoints
@@ -42,3 +42,8 @@ Two shapes were evaluated before writing code:
 | `flutter-setup-localization` | Configured `l10n.yaml`, `app_en.arb`, `app_ar.arb`, and `GlobalMaterialLocalizations.delegates` for live English LTR and Arabic RTL switching. |
 | `/pstack:create-verification-skill` | Generated `.agents/skills/verify-quran/` to launch an isolated Windows `quran.exe` with seeded data, drive UI flows via Flutter Driver, and verify SQLite/JSON side effects. |
 | `okf` | Captured the resulting architecture, data layer, state stores, and workflows in `.okf/`. |
+
+## Android Build Configuration
+
+- **Built-in Kotlin (AGP 9.3.1 / Gradle 9.5.0):** `android/gradle.properties` enables AGP's built-in Kotlin and new DSL by default (`android.newDsl=false` and `android.builtInKotlin=false` removed) and sets `kotlin.incremental=false` to avoid cross-drive (`C:`/`D:`) Kotlin incremental cache errors on Windows.
+- **Plugin compatibility:** `share_plus` is on `^13.3.1` for built-in Kotlin support; `android/settings.gradle.kts` retains `id("org.jetbrains.kotlin.android") version "2.4.20" apply false` for plugins that still apply KGP.
