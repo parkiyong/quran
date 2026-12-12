@@ -1,0 +1,304 @@
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+
+import '../../core/data/page_provider.dart';
+import '../../core/models/quran_models.dart';
+import '../storage/quran_file_manager.dart';
+
+enum DownloadPhase {
+  idle,
+  downloading,
+  extracting,
+  completed,
+  error,
+}
+
+class DownloadProgressState {
+  const DownloadProgressState({
+    this.phase = DownloadPhase.idle,
+    this.stageTitle = '',
+    this.stepIndex = 0,
+    this.totalSteps = 0,
+    this.bytesDownloaded = 0,
+    this.totalBytes = -1,
+    this.errorMessage,
+  });
+
+  final DownloadPhase phase;
+  final String stageTitle;
+  final int stepIndex;
+  final int totalSteps;
+  final int bytesDownloaded;
+  final int totalBytes;
+  final String? errorMessage;
+
+  double get progressFraction {
+    if (totalBytes <= 0) return 0;
+    return (bytesDownloaded / totalBytes).clamp(0.0, 1.0);
+  }
+
+  bool get isBusy =>
+      phase == DownloadPhase.downloading || phase == DownloadPhase.extracting;
+
+  DownloadProgressState copyWith({
+    DownloadPhase? phase,
+    String? stageTitle,
+    int? stepIndex,
+    int? totalSteps,
+    int? bytesDownloaded,
+    int? totalBytes,
+    String? errorMessage,
+  }) {
+    return DownloadProgressState(
+      phase: phase ?? this.phase,
+      stageTitle: stageTitle ?? this.stageTitle,
+      stepIndex: stepIndex ?? this.stepIndex,
+      totalSteps: totalSteps ?? this.totalSteps,
+      bytesDownloaded: bytesDownloaded ?? this.bytesDownloaded,
+      totalBytes: totalBytes ?? this.totalBytes,
+      errorMessage: errorMessage ?? this.errorMessage,
+    );
+  }
+}
+
+class QuranDownloadManager {
+  QuranDownloadManager({
+    required this._httpClient,
+    required this._fileManager,
+  });
+
+  final http.Client _httpClient;
+  final QuranFileManager _fileManager;
+
+  Future<void> downloadFile(
+    String url,
+    String targetPath, {
+    void Function(int bytesRead, int totalBytes)? onProgress,
+  }) async {
+    _fileManager.ensureDir(p.dirname(targetPath));
+    final tmpPath = p.join(_fileManager.tempDir, '${p.basename(targetPath)}.part');
+    final tmpFile = File(tmpPath);
+    if (tmpFile.existsSync()) {
+      tmpFile.deleteSync();
+    }
+
+    final request = http.Request('GET', Uri.parse(url));
+    final response = await _httpClient.send(request);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw HttpException('HTTP ${response.statusCode} when downloading $url');
+    }
+
+    final total = response.contentLength ?? -1;
+    var downloaded = 0;
+    final sink = tmpFile.openWrite();
+    try {
+      await for (final chunk in response.stream) {
+        sink.add(chunk);
+        downloaded += chunk.length;
+        onProgress?.call(downloaded, total);
+      }
+      await sink.flush();
+    } finally {
+      await sink.close();
+    }
+
+    final targetFile = File(targetPath);
+    if (targetFile.existsSync()) {
+      targetFile.deleteSync();
+    }
+    tmpFile.renameSync(targetPath);
+  }
+
+  Future<void> downloadAndExtractZip(
+    String url,
+    String destinationDir, {
+    void Function(int bytesRead, int totalBytes)? onProgress,
+    void Function()? onExtracting,
+  }) async {
+    final zipTemp = p.join(_fileManager.tempDir, 'archive_${url.hashCode}.zip');
+    try {
+      await downloadFile(url, zipTemp, onProgress: onProgress);
+      onExtracting?.call();
+      await _fileManager.extractZipFlat(zipTemp, destinationDir);
+    } finally {
+      final f = File(zipTemp);
+      if (f.existsSync()) f.deleteSync();
+    }
+  }
+
+  Future<String> downloadSinglePageIfMissing(PageProvider provider, int page) async {
+    final path = _fileManager.resolvePageImagePath(provider, page);
+    if (!_fileManager.hasPageImage(provider, page)) {
+      await downloadFile(provider.pageImageUrl(page), path);
+    }
+    return path;
+  }
+
+  Future<bool> downloadFullMushafBundle(
+    PageProvider provider, {
+    required void Function(DownloadProgressState state) onStateChanged,
+  }) async {
+    try {
+      final needImages = !_fileManager.hasAllPageImages(provider);
+      final needAyahInfo = !_fileManager.hasAyahInfoDatabase(provider);
+      final needArabicDb = !_fileManager.hasArabicDatabase(provider);
+
+      final count =
+          [needImages, needAyahInfo, needArabicDb].where((e) => e).length;
+      final totalSteps = count < 1 ? 1 : count;
+      var currentStep = 0;
+
+      if (needImages) {
+        currentStep++;
+        var state = DownloadProgressState(
+          phase: DownloadPhase.downloading,
+          stageTitle: 'Downloading ${provider.mushafType.defaultTitle} Page Images...',
+          stepIndex: currentStep,
+          totalSteps: totalSteps,
+        );
+        onStateChanged(state);
+        await downloadAndExtractZip(
+          provider.zipFileUrl,
+          _fileManager.getMushafImagesDir(provider),
+          onProgress: (read, total) {
+            state = state.copyWith(bytesDownloaded: read, totalBytes: total);
+            onStateChanged(state);
+          },
+          onExtracting: () {
+            state = state.copyWith(
+              phase: DownloadPhase.extracting,
+              stageTitle: 'Extracting ${provider.mushafType.defaultTitle} Pages...',
+            );
+            onStateChanged(state);
+          },
+        );
+      }
+
+      if (needAyahInfo) {
+        currentStep++;
+        var state = DownloadProgressState(
+          phase: DownloadPhase.downloading,
+          stageTitle: 'Downloading Ayah Coordinate Database...',
+          stepIndex: currentStep,
+          totalSteps: totalSteps,
+        );
+        onStateChanged(state);
+        await downloadAndExtractZip(
+          provider.ayahInfoZipUrl,
+          _fileManager.getMushafDatabaseDir(provider),
+          onProgress: (read, total) {
+            state = state.copyWith(bytesDownloaded: read, totalBytes: total);
+            onStateChanged(state);
+          },
+          onExtracting: () {
+            state = state.copyWith(
+              phase: DownloadPhase.extracting,
+              stageTitle: 'Extracting Ayah Coordinate Database...',
+            );
+            onStateChanged(state);
+          },
+        );
+      }
+
+      if (needArabicDb) {
+        currentStep++;
+        var state = DownloadProgressState(
+          phase: DownloadPhase.downloading,
+          stageTitle: 'Downloading Arabic Uthmani Text Database...',
+          stepIndex: currentStep,
+          totalSteps: totalSteps,
+        );
+        onStateChanged(state);
+        try {
+          await downloadAndExtractZip(
+            provider.arabicDatabaseZipUrl,
+            _fileManager.databasesDir,
+            onProgress: (read, total) {
+              state = state.copyWith(bytesDownloaded: read, totalBytes: total);
+              onStateChanged(state);
+            },
+            onExtracting: () {
+              state = state.copyWith(
+                phase: DownloadPhase.extracting,
+                stageTitle: 'Extracting Arabic Text Database...',
+              );
+              onStateChanged(state);
+            },
+          );
+        } catch (_) {
+          const fallbackUrl =
+              'https://android.quran.com/data/databases/quran.ar.uthmani.v2.db.zip';
+          await downloadAndExtractZip(fallbackUrl, _fileManager.databasesDir);
+          final extracted =
+              File(p.join(_fileManager.databasesDir, 'quran.ar.uthmani.v2.db'));
+          final expected = File(_fileManager.getArabicDatabasePath(provider));
+          if (extracted.existsSync() && !expected.existsSync()) {
+            extracted.copySync(expected.path);
+          }
+        }
+      }
+
+      onStateChanged(
+        const DownloadProgressState(
+          phase: DownloadPhase.completed,
+          stageTitle: 'Ready',
+        ),
+      );
+      return true;
+    } catch (e) {
+      onStateChanged(
+        DownloadProgressState(
+          phase: DownloadPhase.error,
+          errorMessage: e.toString(),
+        ),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> downloadFileSafe(String url, String targetPath) async {
+    try {
+      await downloadFile(url, targetPath);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> downloadTranslation(String fileUrl, String fileName) async {
+    try {
+      if (fileUrl.toLowerCase().endsWith('.zip')) {
+        await downloadAndExtractZip(fileUrl, _fileManager.databasesDir);
+      } else {
+        await downloadFile(
+          fileUrl,
+          _fileManager.getTranslationDatabasePath(fileName),
+        );
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> downloadQariTimingDatabase(Qari qari) async {
+    final dbBase = qari.db;
+    if (dbBase == null || dbBase.isEmpty) return false;
+    final zipUrl = 'https://android.quran.com/data/databases/audio/$dbBase.db.zip';
+    try {
+      await downloadAndExtractZip(zipUrl, _fileManager.audioDatabasesDir);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> downloadGaplessSuraAudio(Qari qari, int sura) async {
+    final suraPadded = sura.toString().padLeft(3, '0');
+    final url = '${qari.url}$suraPadded.mp3';
+    final dest = _fileManager.getGaplessSuraAudioPath(qari.path, sura);
+    return downloadFileSafe(url, dest);
+  }
+}

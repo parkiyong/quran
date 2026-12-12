@@ -1,5 +1,5 @@
 name: quran
-description: "A new Flutter project."
+description: "Multi-edition Quran Mushaf reader, translation viewer, search, bookmarks, and audio recitation app."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -9,7 +9,18 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   material_ui: ^1.1.0
+  intl: any
+  http: ^1.3.0
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  archive: ^4.0.4
+  sqlite3: ^2.7.5
+  sqlite3_flutter_libs: ^0.5.31
+  audioplayers: ^6.4.0
+  share_plus: ^10.1.4
 
 dev_dependencies:
   flutter_test:
@@ -18,3 +29,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
