@@ -1,0 +1,405 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'القرآن الكريم';
+
+  @override
+  String get surahs => 'السور';
+
+  @override
+  String get juz => 'الأجزاء';
+
+  @override
+  String get bookmarks => 'العلامات';
+
+  @override
+  String get search => 'بحث';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get continueReading => 'متابعة القراءة';
+
+  @override
+  String get recentPages => 'الصفحات الأخيرة';
+
+  @override
+  String pageNumber(int page) {
+    return 'صفحة $page';
+  }
+
+  @override
+  String juzNumber(int juz) {
+    return 'الجزء $juz';
+  }
+
+  @override
+  String ayahCount(int count) {
+    return '$count آية';
+  }
+
+  @override
+  String get makki => 'مكية';
+
+  @override
+  String get madani => 'مدنية';
+
+  @override
+  String get jumpToPageOrVerse => 'الانتقال إلى صفحة أو آية';
+
+  @override
+  String get pageTab => 'صفحة';
+
+  @override
+  String get surahAyahTab => 'سورة وآية';
+
+  @override
+  String get go => 'انتقال';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get rename => 'إعادة تسمية';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get ok => 'موافق';
+
+  @override
+  String get addTag => 'إضافة وسم';
+
+  @override
+  String get newTag => 'وسم جديد';
+
+  @override
+  String get tagName => 'اسم الوسم';
+
+  @override
+  String get editTag => 'تعديل الوسم';
+
+  @override
+  String get deleteTag => 'حذف الوسم';
+
+  @override
+  String get tags => 'الوسوم';
+
+  @override
+  String get allBookmarks => 'الكل';
+
+  @override
+  String get noBookmarksYet => 'لا توجد علامات مرجعية بعد';
+
+  @override
+  String get noBookmarksSubtitle =>
+      'اضغط على أيقونة العلامة لحفظ الصفحة أو اضغط مطولاً على آية لحفظها.';
+
+  @override
+  String pageBookmark(int page) {
+    return 'صفحة $page';
+  }
+
+  @override
+  String get mushafEdition => 'نسخة المصحف';
+
+  @override
+  String get selectMushafEdition => 'اختر نسخة المصحف';
+
+  @override
+  String get downloaded => 'تم التنزيل';
+
+  @override
+  String get notDownloaded => 'غير منزل';
+
+  @override
+  String get active => 'نشط';
+
+  @override
+  String get downloadMushafTitle => 'تنزيل بيانات المصحف';
+
+  @override
+  String get downloadMushafDescription =>
+      'قم بتنزيل صور صفحات المصحف عالية الدقة وإحداثيات الآيات وقاعدة النص العربي للقراءة دون اتصال.';
+
+  @override
+  String get downloadNow => 'تنزيل الآن';
+
+  @override
+  String get downloading => 'جاري التنزيل...';
+
+  @override
+  String get extracting => 'جاري الاستخراج...';
+
+  @override
+  String get downloadComplete => 'جاهز';
+
+  @override
+  String get downloadFailed =>
+      'فشل التنزيل. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get changeMushaf => 'تغيير المصحف';
+
+  @override
+  String get translations => 'الترجمات والتفاسير';
+
+  @override
+  String get translationManager => 'إدارة الترجمات';
+
+  @override
+  String get refreshCatalog => 'تحديث';
+
+  @override
+  String get activeTranslations => 'الترجمات النشطة';
+
+  @override
+  String get availableTranslations => 'الترجمات المتاحة';
+
+  @override
+  String get noActiveTranslations =>
+      'لم يتم اختيار ترجمة نشطة. افتح إدارة الترجمات لتنزيل ترجمة.';
+
+  @override
+  String get openTranslationManager => 'فتح إدارة الترجمات';
+
+  @override
+  String get download => 'تنزيل';
+
+  @override
+  String get audioManager => 'إدارة الصوتيات';
+
+  @override
+  String get selectQari => 'اختر القارئ';
+
+  @override
+  String get gapless => 'متصل';
+
+  @override
+  String get gapped => 'آية بآية';
+
+  @override
+  String get play => 'تشغيل';
+
+  @override
+  String get pause => 'إيقاف مؤقت';
+
+  @override
+  String get stop => 'إيقاف';
+
+  @override
+  String get previousAyah => 'الآية السابقة';
+
+  @override
+  String get nextAyah => 'الآية التالية';
+
+  @override
+  String get playbackSpeed => 'السرعة';
+
+  @override
+  String get repeatVerse => 'تكرار الآية';
+
+  @override
+  String get repeatRange => 'تكرار النطاق';
+
+  @override
+  String get repeatOff => 'إيقاف';
+
+  @override
+  String get repeatInfinite => 'مستمر';
+
+  @override
+  String get preparingRecitation => 'جاري تجهيز التلاوة...';
+
+  @override
+  String loadingReciter(String qari) {
+    return 'جاري تحميل $qari...';
+  }
+
+  @override
+  String downloadingTimingDb(String qari) {
+    return 'جاري تنزيل بيانات التوقيت لـ $qari...';
+  }
+
+  @override
+  String get searchQuran => 'البحث في القرآن';
+
+  @override
+  String get searchHint => 'ابحث في النص العربي أو الترجمات النشطة...';
+
+  @override
+  String get searchMinChars => 'أدخل حرفين على الأقل للبحث.';
+
+  @override
+  String get noSearchResults => 'لم يتم العثور على آيات مطابقة.';
+
+  @override
+  String searchResultsCount(int count) {
+    return '$count نتيجة';
+  }
+
+  @override
+  String get readerAppearance => 'مظهر القارئ';
+
+  @override
+  String get pageTheme => 'سمة الصفحة';
+
+  @override
+  String get themeCream => 'كريمي كلاسيكي';
+
+  @override
+  String get themeWhite => 'أبيض نقي';
+
+  @override
+  String get themeSepia => 'بني دافئ';
+
+  @override
+  String get themeGreen => 'أخضر هادئ';
+
+  @override
+  String get themeNight => 'الوضع الليلي';
+
+  @override
+  String nightTextBrightness(int value) {
+    return 'سطوع النص الليلي ($value)';
+  }
+
+  @override
+  String nightBgBrightness(int value) {
+    return 'سطوع الخلفية الليلية ($value)';
+  }
+
+  @override
+  String get dualPageMode => 'وضع الصفحتين';
+
+  @override
+  String get dualPageModeDesc => 'عرض صفحتين جنباً إلى جنب على الشاشات العريضة';
+
+  @override
+  String get showPageInfoOverlay => 'إظهار ترويسة وتذييل الصفحة';
+
+  @override
+  String get showPageInfoOverlayDesc =>
+      'اسم السورة والجزء ورقم الصفحة في كل صفحة';
+
+  @override
+  String get translationDisplay => 'عرض الترجمة';
+
+  @override
+  String arabicFontSize(int size) {
+    return 'حجم الخط العربي ($size)';
+  }
+
+  @override
+  String translationFontSize(int size) {
+    return 'حجم خط الترجمة ($size)';
+  }
+
+  @override
+  String get showArabicInTranslation => 'إظهار النص العربي في عرض الترجمة';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get languageSystem => 'لغة النظام';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageArabic => 'العربية';
+
+  @override
+  String get contentAndDownloads => 'المحتوى والتنزيلات';
+
+  @override
+  String get manageMushafData => 'تنزيل / التحقق من بيانات المصحف';
+
+  @override
+  String get viewModeMushaf => 'المصحف';
+
+  @override
+  String get viewModeTranslation => 'الترجمة';
+
+  @override
+  String get viewModeSplit => 'مقسم';
+
+  @override
+  String get copyAyah => 'نسخ';
+
+  @override
+  String get shareText => 'مشاركة نص';
+
+  @override
+  String get shareImage => 'مشاركة صورة';
+
+  @override
+  String get bookmarkAyah => 'حفظ';
+
+  @override
+  String get tagAyah => 'وسوم';
+
+  @override
+  String get playFromHere => 'استماع';
+
+  @override
+  String get quickTranslation => 'الترجمة';
+
+  @override
+  String get ayahCopied => 'تم نسخ الآية إلى الحافظة';
+
+  @override
+  String get shareAyahImageCard => 'مشاركة بطاقة الآية';
+
+  @override
+  String get shareOrSavePng => 'مشاركة / حفظ الصورة';
+
+  @override
+  String get assignTags => 'تعيين الوسوم';
+
+  @override
+  String get mushafNotDownloaded => 'صفحة المصحف غير منزلة بعد.';
+
+  @override
+  String get downloadMushafBundle => 'تنزيل حزمة المصحف';
+
+  @override
+  String hizbQuarter(int hizb, int quarter) {
+    return 'الحزب $hizb، الربع $quarter';
+  }
+
+  @override
+  String get surahLabel => 'السورة';
+
+  @override
+  String get ayahLabel => 'الآية';
+
+  @override
+  String enterPageRange(int maxPage) {
+    return 'الصفحة (1 - $maxPage)';
+  }
+
+  @override
+  String get filterTranslations => 'تصفية حسب اللغة أو الاسم...';
+}

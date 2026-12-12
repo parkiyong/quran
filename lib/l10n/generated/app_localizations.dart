@@ -1,0 +1,857 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations? of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran'**
+  String get appTitle;
+
+  /// No description provided for @surahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Surahs'**
+  String get surahs;
+
+  /// No description provided for @juz.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz\''**
+  String get juz;
+
+  /// No description provided for @bookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get bookmarks;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Reading'**
+  String get continueReading;
+
+  /// No description provided for @recentPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Pages'**
+  String get recentPages;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pageNumber(int page);
+
+  /// No description provided for @juzNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz\' {juz}'**
+  String juzNumber(int juz);
+
+  /// No description provided for @ayahCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Ayahs'**
+  String ayahCount(int count);
+
+  /// No description provided for @makki.
+  ///
+  /// In en, this message translates to:
+  /// **'Makki'**
+  String get makki;
+
+  /// No description provided for @madani.
+  ///
+  /// In en, this message translates to:
+  /// **'Madani'**
+  String get madani;
+
+  /// No description provided for @jumpToPageOrVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to Page or Verse'**
+  String get jumpToPageOrVerse;
+
+  /// No description provided for @pageTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get pageTab;
+
+  /// No description provided for @surahAyahTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Surah & Ayah'**
+  String get surahAyahTab;
+
+  /// No description provided for @go.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get go;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @addTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Tag'**
+  String get addTag;
+
+  /// No description provided for @newTag.
+  ///
+  /// In en, this message translates to:
+  /// **'New Tag'**
+  String get newTag;
+
+  /// No description provided for @tagName.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag Name'**
+  String get tagName;
+
+  /// No description provided for @editTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Tag'**
+  String get editTag;
+
+  /// No description provided for @deleteTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Tag'**
+  String get deleteTag;
+
+  /// No description provided for @tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tags;
+
+  /// No description provided for @allBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allBookmarks;
+
+  /// No description provided for @noBookmarksYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet'**
+  String get noBookmarksYet;
+
+  /// No description provided for @noBookmarksSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the bookmark icon on a page or long press an ayah to save it.'**
+  String get noBookmarksSubtitle;
+
+  /// No description provided for @pageBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pageBookmark(int page);
+
+  /// No description provided for @mushafEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushaf Edition'**
+  String get mushafEdition;
+
+  /// No description provided for @selectMushafEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Mushaf Edition'**
+  String get selectMushafEdition;
+
+  /// No description provided for @downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get downloaded;
+
+  /// No description provided for @notDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get notDownloaded;
+
+  /// No description provided for @active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get active;
+
+  /// No description provided for @downloadMushafTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Mushaf Data'**
+  String get downloadMushafTitle;
+
+  /// No description provided for @downloadMushafDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the high-resolution Mushaf page images, ayah coordinates, and Arabic text database for offline reading.'**
+  String get downloadMushafDescription;
+
+  /// No description provided for @downloadNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Now'**
+  String get downloadNow;
+
+  /// No description provided for @downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading...'**
+  String get downloading;
+
+  /// No description provided for @extracting.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting...'**
+  String get extracting;
+
+  /// No description provided for @downloadComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get downloadComplete;
+
+  /// No description provided for @downloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. Check your internet connection and try again.'**
+  String get downloadFailed;
+
+  /// No description provided for @changeMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Mushaf'**
+  String get changeMushaf;
+
+  /// No description provided for @translations.
+  ///
+  /// In en, this message translates to:
+  /// **'Translations'**
+  String get translations;
+
+  /// No description provided for @translationManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation Manager'**
+  String get translationManager;
+
+  /// No description provided for @refreshCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refreshCatalog;
+
+  /// No description provided for @activeTranslations.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Translations'**
+  String get activeTranslations;
+
+  /// No description provided for @availableTranslations.
+  ///
+  /// In en, this message translates to:
+  /// **'Available Translations'**
+  String get availableTranslations;
+
+  /// No description provided for @noActiveTranslations.
+  ///
+  /// In en, this message translates to:
+  /// **'No active translations selected. Open Translation Manager to download one.'**
+  String get noActiveTranslations;
+
+  /// No description provided for @openTranslationManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Translation Manager'**
+  String get openTranslationManager;
+
+  /// No description provided for @download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// No description provided for @audioManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Manager'**
+  String get audioManager;
+
+  /// No description provided for @selectQari.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Reciter'**
+  String get selectQari;
+
+  /// No description provided for @gapless.
+  ///
+  /// In en, this message translates to:
+  /// **'Gapless'**
+  String get gapless;
+
+  /// No description provided for @gapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah-by-Ayah'**
+  String get gapped;
+
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
+
+  /// No description provided for @previousAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous Ayah'**
+  String get previousAyah;
+
+  /// No description provided for @nextAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Ayah'**
+  String get nextAyah;
+
+  /// No description provided for @playbackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get playbackSpeed;
+
+  /// No description provided for @repeatVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse Repeat'**
+  String get repeatVerse;
+
+  /// No description provided for @repeatRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Range Repeat'**
+  String get repeatRange;
+
+  /// No description provided for @repeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get repeatOff;
+
+  /// No description provided for @repeatInfinite.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop'**
+  String get repeatInfinite;
+
+  /// No description provided for @preparingRecitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing recitation...'**
+  String get preparingRecitation;
+
+  /// No description provided for @loadingReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading {qari}...'**
+  String loadingReciter(String qari);
+
+  /// No description provided for @downloadingTimingDb.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading timing DB for {qari}...'**
+  String downloadingTimingDb(String qari);
+
+  /// No description provided for @searchQuran.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Quran'**
+  String get searchQuran;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Arabic text or active translations...'**
+  String get searchHint;
+
+  /// No description provided for @searchMinChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 2 characters to search.'**
+  String get searchMinChars;
+
+  /// No description provided for @noSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching verses found.'**
+  String get noSearchResults;
+
+  /// No description provided for @searchResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} results'**
+  String searchResultsCount(int count);
+
+  /// No description provided for @readerAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader Appearance'**
+  String get readerAppearance;
+
+  /// No description provided for @pageTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Page Theme'**
+  String get pageTheme;
+
+  /// No description provided for @themeCream.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic Cream'**
+  String get themeCream;
+
+  /// No description provided for @themeWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure White'**
+  String get themeWhite;
+
+  /// No description provided for @themeSepia.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm Sepia'**
+  String get themeSepia;
+
+  /// No description provided for @themeGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft Mint'**
+  String get themeGreen;
+
+  /// No description provided for @themeNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Mode'**
+  String get themeNight;
+
+  /// No description provided for @nightTextBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Mode Text Brightness ({value})'**
+  String nightTextBrightness(int value);
+
+  /// No description provided for @nightBgBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Mode Background Brightness ({value})'**
+  String nightBgBrightness(int value);
+
+  /// No description provided for @dualPageMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dual-Page Spread Mode'**
+  String get dualPageMode;
+
+  /// No description provided for @dualPageModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Show two pages side by side on wide screens'**
+  String get dualPageModeDesc;
+
+  /// No description provided for @showPageInfoOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Page Header & Footer Info'**
+  String get showPageInfoOverlay;
+
+  /// No description provided for @showPageInfoOverlayDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Surah, Juz\' and page number on each page'**
+  String get showPageInfoOverlayDesc;
+
+  /// No description provided for @translationDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation Display'**
+  String get translationDisplay;
+
+  /// No description provided for @arabicFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic Font Size ({size})'**
+  String arabicFontSize(int size);
+
+  /// No description provided for @translationFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation Font Size ({size})'**
+  String translationFontSize(int size);
+
+  /// No description provided for @showArabicInTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Arabic Text in Translation View'**
+  String get showArabicInTranslation;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System Default'**
+  String get languageSystem;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get languageArabic;
+
+  /// No description provided for @contentAndDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Content & Downloads'**
+  String get contentAndDownloads;
+
+  /// No description provided for @manageMushafData.
+  ///
+  /// In en, this message translates to:
+  /// **'Download / Verify Mushaf Data'**
+  String get manageMushafData;
+
+  /// No description provided for @viewModeMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushaf'**
+  String get viewModeMushaf;
+
+  /// No description provided for @viewModeTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get viewModeTranslation;
+
+  /// No description provided for @viewModeSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get viewModeSplit;
+
+  /// No description provided for @copyAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyAyah;
+
+  /// No description provided for @shareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Text'**
+  String get shareText;
+
+  /// No description provided for @shareImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Image'**
+  String get shareImage;
+
+  /// No description provided for @bookmarkAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get bookmarkAyah;
+
+  /// No description provided for @tagAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tagAyah;
+
+  /// No description provided for @playFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playFromHere;
+
+  /// No description provided for @quickTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get quickTranslation;
+
+  /// No description provided for @ayahCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah copied to clipboard'**
+  String get ayahCopied;
+
+  /// No description provided for @shareAyahImageCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Ayah Image Card'**
+  String get shareAyahImageCard;
+
+  /// No description provided for @shareOrSavePng.
+  ///
+  /// In en, this message translates to:
+  /// **'Share / Save PNG'**
+  String get shareOrSavePng;
+
+  /// No description provided for @assignTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Tags'**
+  String get assignTags;
+
+  /// No description provided for @mushafNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushaf page not downloaded yet.'**
+  String get mushafNotDownloaded;
+
+  /// No description provided for @downloadMushafBundle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Mushaf Bundle'**
+  String get downloadMushafBundle;
+
+  /// No description provided for @hizbQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Hizb {hizb}, Quarter {quarter}'**
+  String hizbQuarter(int hizb, int quarter);
+
+  /// No description provided for @surahLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Surah'**
+  String get surahLabel;
+
+  /// No description provided for @ayahLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah'**
+  String get ayahLabel;
+
+  /// No description provided for @enterPageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Page (1 - {maxPage})'**
+  String enterPageRange(int maxPage);
+
+  /// No description provided for @filterTranslations.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by language or name...'**
+  String get filterTranslations;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

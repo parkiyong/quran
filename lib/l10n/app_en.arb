@@ -1,0 +1,190 @@
+{
+  "@@locale": "en",
+  "appTitle": "Quran",
+  "surahs": "Surahs",
+  "juz": "Juz'",
+  "bookmarks": "Bookmarks",
+  "search": "Search",
+  "settings": "Settings",
+  "continueReading": "Continue Reading",
+  "recentPages": "Recent Pages",
+  "pageNumber": "Page {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": { "type": "int" }
+    }
+  },
+  "juzNumber": "Juz' {juz}",
+  "@juzNumber": {
+    "placeholders": {
+      "juz": { "type": "int" }
+    }
+  },
+  "ayahCount": "{count} Ayahs",
+  "@ayahCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "makki": "Makki",
+  "madani": "Madani",
+  "jumpToPageOrVerse": "Jump to Page or Verse",
+  "pageTab": "Page",
+  "surahAyahTab": "Surah & Ayah",
+  "go": "Go",
+  "cancel": "Cancel",
+  "save": "Save",
+  "delete": "Delete",
+  "rename": "Rename",
+  "close": "Close",
+  "retry": "Retry",
+  "ok": "OK",
+  "addTag": "Add Tag",
+  "newTag": "New Tag",
+  "tagName": "Tag Name",
+  "editTag": "Edit Tag",
+  "deleteTag": "Delete Tag",
+  "tags": "Tags",
+  "allBookmarks": "All",
+  "noBookmarksYet": "No bookmarks yet",
+  "noBookmarksSubtitle": "Tap the bookmark icon on a page or long press an ayah to save it.",
+  "pageBookmark": "Page {page}",
+  "@pageBookmark": {
+    "placeholders": {
+      "page": { "type": "int" }
+    }
+  },
+  "mushafEdition": "Mushaf Edition",
+  "selectMushafEdition": "Select Mushaf Edition",
+  "downloaded": "Downloaded",
+  "notDownloaded": "Not downloaded",
+  "active": "Active",
+  "downloadMushafTitle": "Download Mushaf Data",
+  "downloadMushafDescription": "Download the high-resolution Mushaf page images, ayah coordinates, and Arabic text database for offline reading.",
+  "downloadNow": "Download Now",
+  "downloading": "Downloading...",
+  "extracting": "Extracting...",
+  "downloadComplete": "Ready",
+  "downloadFailed": "Download failed. Check your internet connection and try again.",
+  "changeMushaf": "Change Mushaf",
+  "translations": "Translations",
+  "translationManager": "Translation Manager",
+  "refreshCatalog": "Refresh",
+  "activeTranslations": "Active Translations",
+  "availableTranslations": "Available Translations",
+  "noActiveTranslations": "No active translations selected. Open Translation Manager to download one.",
+  "openTranslationManager": "Open Translation Manager",
+  "download": "Download",
+  "audioManager": "Audio Manager",
+  "selectQari": "Select Reciter",
+  "gapless": "Gapless",
+  "gapped": "Ayah-by-Ayah",
+  "play": "Play",
+  "pause": "Pause",
+  "stop": "Stop",
+  "previousAyah": "Previous Ayah",
+  "nextAyah": "Next Ayah",
+  "playbackSpeed": "Speed",
+  "repeatVerse": "Verse Repeat",
+  "repeatRange": "Range Repeat",
+  "repeatOff": "Off",
+  "repeatInfinite": "Loop",
+  "preparingRecitation": "Preparing recitation...",
+  "loadingReciter": "Loading {qari}...",
+  "@loadingReciter": {
+    "placeholders": {
+      "qari": { "type": "String" }
+    }
+  },
+  "downloadingTimingDb": "Downloading timing DB for {qari}...",
+  "@downloadingTimingDb": {
+    "placeholders": {
+      "qari": { "type": "String" }
+    }
+  },
+  "searchQuran": "Search Quran",
+  "searchHint": "Search Arabic text or active translations...",
+  "searchMinChars": "Type at least 2 characters to search.",
+  "noSearchResults": "No matching verses found.",
+  "searchResultsCount": "{count} results",
+  "@searchResultsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "readerAppearance": "Reader Appearance",
+  "pageTheme": "Page Theme",
+  "themeCream": "Classic Cream",
+  "themeWhite": "Pure White",
+  "themeSepia": "Warm Sepia",
+  "themeGreen": "Soft Mint",
+  "themeNight": "Night Mode",
+  "nightTextBrightness": "Night Mode Text Brightness ({value})",
+  "@nightTextBrightness": {
+    "placeholders": {
+      "value": { "type": "int" }
+    }
+  },
+  "nightBgBrightness": "Night Mode Background Brightness ({value})",
+  "@nightBgBrightness": {
+    "placeholders": {
+      "value": { "type": "int" }
+    }
+  },
+  "dualPageMode": "Dual-Page Spread Mode",
+  "dualPageModeDesc": "Show two pages side by side on wide screens",
+  "showPageInfoOverlay": "Show Page Header & Footer Info",
+  "showPageInfoOverlayDesc": "Surah, Juz' and page number on each page",
+  "translationDisplay": "Translation Display",
+  "arabicFontSize": "Arabic Font Size ({size})",
+  "@arabicFontSize": {
+    "placeholders": {
+      "size": { "type": "int" }
+    }
+  },
+  "translationFontSize": "Translation Font Size ({size})",
+  "@translationFontSize": {
+    "placeholders": {
+      "size": { "type": "int" }
+    }
+  },
+  "showArabicInTranslation": "Show Arabic Text in Translation View",
+  "language": "Language",
+  "languageSystem": "System Default",
+  "languageEnglish": "English",
+  "languageArabic": "العربية",
+  "contentAndDownloads": "Content & Downloads",
+  "manageMushafData": "Download / Verify Mushaf Data",
+  "viewModeMushaf": "Mushaf",
+  "viewModeTranslation": "Translation",
+  "viewModeSplit": "Split",
+  "copyAyah": "Copy",
+  "shareText": "Share Text",
+  "shareImage": "Share Image",
+  "bookmarkAyah": "Bookmark",
+  "tagAyah": "Tags",
+  "playFromHere": "Play",
+  "quickTranslation": "Translation",
+  "ayahCopied": "Ayah copied to clipboard",
+  "shareAyahImageCard": "Share Ayah Image Card",
+  "shareOrSavePng": "Share / Save PNG",
+  "assignTags": "Assign Tags",
+  "mushafNotDownloaded": "Mushaf page not downloaded yet.",
+  "downloadMushafBundle": "Download Mushaf Bundle",
+  "hizbQuarter": "Hizb {hizb}, Quarter {quarter}",
+  "@hizbQuarter": {
+    "placeholders": {
+      "hizb": { "type": "int" },
+      "quarter": { "type": "int" }
+    }
+  },
+  "surahLabel": "Surah",
+  "ayahLabel": "Ayah",
+  "enterPageRange": "Page (1 - {maxPage})",
+  "@enterPageRange": {
+    "placeholders": {
+      "maxPage": { "type": "int" }
+    }
+  },
+  "filterTranslations": "Filter by language or name..."
+}

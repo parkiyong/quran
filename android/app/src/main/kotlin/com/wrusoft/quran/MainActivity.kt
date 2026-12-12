@@ -1,4 +1,4 @@
-package com.example.quran
+package com.wrusoft.quran
 
 import io.flutter.embedding.android.FlutterActivity
 
