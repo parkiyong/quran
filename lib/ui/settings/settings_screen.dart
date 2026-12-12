@@ -120,7 +120,9 @@ class SettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.menu_book_outlined),
                 title: Text(l10n.mushafEdition),
                 subtitle: Text(s.mushafType.defaultTitle),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(
+                  context.isRtl ? Icons.chevron_left : Icons.chevron_right,
+                ),
                 onTap: onOpenMushafSelector,
               ),
               ListTile(
@@ -128,21 +130,27 @@ class SettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.translate_outlined),
                 title: Text(l10n.translationManager),
                 subtitle: Text('${s.activeTranslationFileNames.length} ${l10n.active}'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(
+                  context.isRtl ? Icons.chevron_left : Icons.chevron_right,
+                ),
                 onTap: onOpenTranslationsManager,
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.headphones_outlined),
                 title: Text(l10n.audioManager),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(
+                  context.isRtl ? Icons.chevron_left : Icons.chevron_right,
+                ),
                 onTap: onOpenAudioManager,
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.download_for_offline_outlined),
                 title: Text(l10n.manageMushafData),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(
+                  context.isRtl ? Icons.chevron_left : Icons.chevron_right,
+                ),
                 onTap: onOpenDataPrompt,
               ),
             ],

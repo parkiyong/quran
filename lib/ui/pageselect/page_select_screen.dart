@@ -86,7 +86,9 @@ class PageSelectScreen extends StatelessWidget {
                           Icons.check_circle,
                           color: Theme.of(context).colorScheme.primary,
                         )
-                      : const Icon(Icons.chevron_right),
+                      : Icon(
+                          context.isRtl ? Icons.chevron_left : Icons.chevron_right,
+                        ),
                   onTap: () {
                     deps.settingsStore.setMushafType(type);
                     onMushafSelected(type);

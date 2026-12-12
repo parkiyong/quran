@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
@@ -189,81 +190,14 @@ class _PagerScreenState extends State<PagerScreen> {
     final existing =
         deps.bookmarksStore.bookmarks.firstWhere((b) => b.id == bmId);
     final selected = Set<int>.from(existing.tags);
-    final newTagController = TextEditingController();
-    final l10n = context.l10n;
 
-    await showDialog<void>(
+    final result = await showDialog<Set<int>>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final tags = deps.bookmarksStore.tags;
-          return AlertDialog(
-            title: Text(l10n.assignTags),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final tag in tags)
-                    CheckboxListTile(
-                      dense: true,
-                      value: selected.contains(tag.id),
-                      title: Text(tag.name),
-                      onChanged: (checked) {
-                        setDialogState(() {
-                          if (checked == true) {
-                            selected.add(tag.id);
-                          } else {
-                            selected.remove(tag.id);
-                          }
-                        });
-                      },
-                    ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: newTagController,
-                          decoration: InputDecoration(
-                            hintText: l10n.newTag,
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.add),
-                        onPressed: () {
-                          final id = deps.bookmarksStore
-                              .addTag(newTagController.text.trim());
-                          if (id > 0) {
-                            newTagController.clear();
-                            setDialogState(() => selected.add(id));
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () {
-                  deps.bookmarksStore.setBookmarkTags(bmId, selected);
-                  Navigator.of(ctx).pop();
-                },
-                child: Text(l10n.save),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => _AssignTagsDialog(initialSelected: selected),
     );
-    newTagController.dispose();
+    if (result != null && mounted) {
+      deps.bookmarksStore.setBookmarkTags(bmId, result);
+    }
   }
 
   void _showShareImageCardDialog(SuraAyah verse) {
@@ -353,7 +287,7 @@ class _PagerScreenState extends State<PagerScreen> {
                       onPressed: () => _cycleViewMode(settings.readerViewMode),
                     ),
                     IconButton(
-                      tooltip: l10n.bookmarkAyah,
+                      tooltip: l10n.bookmarks,
                       icon: Icon(
                         isPageBookmarked
                             ? Icons.bookmark
@@ -737,16 +671,21 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    QuranDisplayData.getPageHeaderTitle(
-                      widget.info,
-                      widget.page,
-                      useArabicNames: useArabic,
+                  Expanded(
+                    child: Text(
+                      QuranDisplayData.getPageHeaderTitle(
+                        widget.info,
+                        widget.page,
+                        useArabicNames: useArabic,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: widget.pageColors.headerFooterColor,
+                          ),
                     ),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: widget.pageColors.headerFooterColor,
-                        ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     QuranDisplayData.getJuzDisplayString(
                       widget.info,
@@ -1088,7 +1027,7 @@ class _AyahSelectionActionBar extends StatelessWidget {
                       onPressed: onPlay,
                     ),
                     IconButton(
-                      tooltip: l10n.bookmarkAyah,
+                      tooltip: l10n.bookmarks,
                       icon: Icon(
                         isBookmarked ? Icons.bookmark : Icons.bookmark_border,
                       ),
@@ -1146,35 +1085,54 @@ class _AyahImageCardDialog extends StatefulWidget {
 
 class _AyahImageCardDialogState extends State<_AyahImageCardDialog> {
   final GlobalKey _cardKey = GlobalKey();
+  late VerseWithTranslations _verseData;
   String? _statusText;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _verseData = AppScope.of(context).contentService.getSingleVerseWithTranslations(
+          widget.verse.sura,
+          widget.verse.ayah,
+        );
+  }
 
   Future<void> _captureAndShare() async {
     final boundary =
         _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) return;
+    final useArabic = context.isArabicLocale;
     final image = await boundary.toImage(pixelRatio: 2.5);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    final ByteData? byteData;
+    try {
+      byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    } finally {
+      image.dispose();
+    }
     if (byteData == null || !mounted) return;
     final bytes = byteData.buffer.asUint8List();
-    final savedPath = await AppScope.of(context).shareService.sharePngImage(
-          bytes,
-          'quran_${widget.verse.sura}_${widget.verse.ayah}.png',
-          caption:
-              '${QuranDisplayData.getSuraName(widget.verse.sura, wantPrefix: true)} (${widget.verse.sura}:${widget.verse.ayah})',
-        );
-    if (mounted) {
-      setState(() => _statusText = savedPath);
+    try {
+      final savedPath = await AppScope.of(context).shareService.sharePngImage(
+            bytes,
+            'quran_${widget.verse.sura}_${widget.verse.ayah}.png',
+            caption:
+                '${QuranDisplayData.getSuraName(widget.verse.sura, wantPrefix: true, useArabicNames: useArabic)} (${widget.verse.sura}:${widget.verse.ayah})',
+          );
+      if (mounted) {
+        setState(() => _statusText = savedPath);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _statusText = e.toString());
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final deps = AppScope.of(context);
     final l10n = context.l10n;
-    final data = deps.contentService.getSingleVerseWithTranslations(
-      widget.verse.sura,
-      widget.verse.ayah,
-    );
+    final useArabic = context.isArabicLocale;
+    final data = _verseData;
 
     return AlertDialog(
       title: Text(l10n.shareAyahImageCard),
@@ -1185,7 +1143,7 @@ class _AyahImageCardDialogState extends State<_AyahImageCardDialog> {
             RepaintBoundary(
               key: _cardKey,
               child: Container(
-                width: 340,
+                constraints: const BoxConstraints(maxWidth: 340),
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: QuranColors.tealDark,
@@ -1198,17 +1156,23 @@ class _AyahImageCardDialogState extends State<_AyahImageCardDialog> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          QuranDisplayData.getSuraName(
-                            widget.verse.sura,
-                            wantPrefix: true,
-                          ),
-                          style: const TextStyle(
-                            color: QuranColors.goldAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
+                        Flexible(
+                          child: Text(
+                            QuranDisplayData.getSuraName(
+                              widget.verse.sura,
+                              wantPrefix: true,
+                              useArabicNames: useArabic,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: QuranColors.goldAccent,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           '${QuranDisplayData.getSuraArabicTitle(widget.verse.sura)} • ${widget.verse.sura}:${widget.verse.ayah}',
                           style: const TextStyle(
@@ -1273,6 +1237,101 @@ class _AyahImageCardDialogState extends State<_AyahImageCardDialog> {
           onPressed: _captureAndShare,
           icon: const Icon(Icons.share),
           label: Text(l10n.shareOrSavePng),
+        ),
+      ],
+    );
+  }
+}
+
+class _AssignTagsDialog extends StatefulWidget {
+  const _AssignTagsDialog({required this.initialSelected});
+
+  final Set<int> initialSelected;
+
+  @override
+  State<_AssignTagsDialog> createState() => _AssignTagsDialogState();
+}
+
+class _AssignTagsDialogState extends State<_AssignTagsDialog> {
+  final TextEditingController _newTagController = TextEditingController();
+  late final Set<int> _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = Set<int>.from(widget.initialSelected);
+  }
+
+  @override
+  void dispose() {
+    _newTagController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final deps = AppScope.of(context);
+    final l10n = context.l10n;
+    final tags = deps.bookmarksStore.tags;
+
+    return AlertDialog(
+      title: Text(l10n.assignTags),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final tag in tags)
+              CheckboxListTile(
+                dense: true,
+                value: _selected.contains(tag.id),
+                title: Text(tag.name),
+                onChanged: (checked) {
+                  setState(() {
+                    if (checked == true) {
+                      _selected.add(tag.id);
+                    } else {
+                      _selected.remove(tag.id);
+                    }
+                  });
+                },
+              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newTagController,
+                    decoration: InputDecoration(
+                      hintText: l10n.newTag,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.addTag,
+                  icon: const Icon(Icons.add),
+                  onPressed: () {
+                    final id = deps.bookmarksStore
+                        .addTag(_newTagController.text.trim());
+                    if (id > 0) {
+                      _newTagController.clear();
+                      setState(() => _selected.add(id));
+                    }
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_selected),
+          child: Text(l10n.save),
         ),
       ],
     );

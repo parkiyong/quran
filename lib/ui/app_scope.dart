@@ -1,8 +1,6 @@
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
-import '../core/data/quran_data_sources.dart';
-import '../core/data/quran_info.dart';
 import '../data/audio/audio_player_adapter.dart';
 import '../data/db/bookmarks_database.dart';
 import '../data/download/quran_download_manager.dart';
@@ -50,7 +48,6 @@ class AppDependencies {
       fileManager: fileManager,
       downloadManager: downloadManager,
       settingsStore: settingsStore,
-      quranInfo: QuranInfo(MadaniDataSource()),
       player: audioPlayer ?? AudioplayersAdapter(),
     );
   }

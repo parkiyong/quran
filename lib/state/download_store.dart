@@ -16,25 +16,47 @@ class DownloadStore extends ChangeNotifier {
 
   DownloadProgressState _state = const DownloadProgressState();
   DownloadProgressState get state => _state;
+  bool _disposed = false;
+  Future<bool>? _inFlight;
+
+  void _safeNotify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
 
   bool isMushafBundleReady(MushafType type) {
     final provider = PageProviderRegistry.getProvider(type);
     return _fileManager.isMushafBundleComplete(provider);
   }
 
-  Future<bool> downloadMushafBundle(MushafType type) async {
+  Future<bool> downloadMushafBundle(MushafType type) {
+    final existing = _inFlight;
+    if (existing != null) return existing;
+
     final provider = PageProviderRegistry.getProvider(type);
-    return _downloadManager.downloadFullMushafBundle(
+    final future = _downloadManager.downloadFullMushafBundle(
       provider,
       onStateChanged: (next) {
+        if (_disposed) return;
         _state = next;
-        notifyListeners();
+        _safeNotify();
       },
-    );
+    ).whenComplete(() {
+      _inFlight = null;
+    });
+    _inFlight = future;
+    return future;
   }
 
   void reset() {
     _state = const DownloadProgressState();
-    notifyListeners();
+    _safeNotify();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

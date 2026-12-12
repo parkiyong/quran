@@ -1,15 +1,21 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:quran/core/models/quran_models.dart';
 import 'package:quran/data/db/ayah_info_database.dart';
 import 'package:quran/data/db/bookmarks_database.dart';
 import 'package:quran/data/db/quran_text_database.dart';
 import 'package:quran/data/db/sura_timing_database.dart';
+import 'package:quran/data/download/quran_download_manager.dart';
 import 'package:quran/data/storage/quran_file_manager.dart';
 import 'package:quran/state/bookmarks_store.dart';
+import 'package:quran/state/download_store.dart';
 import 'package:quran/state/settings_store.dart';
+import 'package:quran/state/translations_store.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {
@@ -149,5 +155,63 @@ void main() {
     expect(store2.settings.mushafType, MushafType.warsh);
     expect(store2.settings.appLocaleCode, 'ar');
     expect(store2.getLastPage(MushafType.warsh), 77);
+  });
+
+  test('BookmarksStore.renameTag returns false on duplicate name without throwing', () {
+    final db = BookmarksDatabase(p.join(tempDir.path, 'bm_dup.db'));
+    final store = BookmarksStore(db);
+    final t1 = store.addTag('Alpha');
+    store.addTag('Beta');
+    expect(store.renameTag(t1, 'beta'), isFalse);
+    expect(store.renameTag(t1, 'Gamma'), isTrue);
+    expect(store.tags.any((t) => t.name == 'Gamma'), isTrue);
+  });
+
+  test('QuranTextDatabase escapes LIKE wildcards and parses TEXT properties', () {
+    final dbPath = p.join(tempDir.path, 'text_props.db');
+    final db = sqlite3.open(dbPath);
+    db.execute('CREATE TABLE properties (property TEXT, value TEXT)');
+    db.execute("INSERT INTO properties VALUES ('schema_version', '4')");
+    db.execute('CREATE TABLE verses (sura INTEGER, ayah INTEGER, text TEXT)');
+    db.execute("INSERT INTO verses VALUES (1, 1, 'Normal verse')");
+    db.execute("INSERT INTO verses VALUES (1, 2, '100% literal_match')");
+    db.dispose();
+
+    final handler = QuranTextDatabase(dbPath);
+    expect(handler.getSchemaVersion(), 4);
+    expect(handler.search('%', isArabic: false).length, 1);
+    expect(handler.search('_', isArabic: false).length, 1);
+  });
+
+  test('DownloadStore and TranslationsStore deduplicate concurrent calls and guard dispose',
+      () async {
+    final fm = QuranFileManager(rootDirectoryPath: tempDir.path);
+    var catalogHits = 0;
+    final gate = Completer<void>();
+    final client = MockClient((_) async {
+      catalogHits++;
+      await gate.future;
+      return http.Response('{"data":[]}', 200);
+    });
+    final dm = QuranDownloadManager(httpClient: client, fileManager: fm);
+    final settings = SettingsStore(fm);
+    final tStore = TranslationsStore(
+      httpClient: client,
+      fileManager: fm,
+      downloadManager: dm,
+      settingsStore: settings,
+    );
+    final dStore = DownloadStore(fileManager: fm, downloadManager: dm);
+
+    final f1 = tStore.refreshCatalog();
+    final f2 = tStore.refreshCatalog();
+    gate.complete();
+    await Future.wait([f1, f2]);
+    expect(catalogHits, 1);
+
+    tStore.dispose();
+    dStore.dispose();
+    tStore.syncInstalledStatus();
+    dStore.reset();
   });
 }

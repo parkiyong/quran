@@ -121,13 +121,35 @@ class QuranFileManager {
   bool hasPageImage(PageProvider provider, int page) =>
       fileExists(resolvePageImagePath(provider, page));
 
+  String getMushafCompletionMarkerPath(PageProvider provider) =>
+      p.join(getMushafImagesDir(provider), '.complete_v${provider.imageVersion}');
+
+  void markMushafImagesComplete(PageProvider provider) {
+    final marker = File(getMushafCompletionMarkerPath(provider));
+    marker.parent.createSync(recursive: true);
+    marker.writeAsStringSync('1');
+  }
+
   bool hasAllPageImages(PageProvider provider) {
-    final firstPage = provider.dataSource.pagesToSkip + 1;
-    final lastPage = provider.dataSource.numberOfPages;
-    final midPage = (firstPage + lastPage) ~/ 2;
-    return hasPageImage(provider, firstPage) &&
-        hasPageImage(provider, midPage) &&
-        hasPageImage(provider, lastPage);
+    if (File(getMushafCompletionMarkerPath(provider)).existsSync()) {
+      return true;
+    }
+    final expectedCount =
+        provider.dataSource.numberOfPages - provider.dataSource.pagesToSkip;
+    final dir = Directory(getMushafImagesDir(provider));
+    if (!dir.existsSync()) return false;
+    var found = 0;
+    for (final entity in dir.listSync(followLinks: false)) {
+      if (entity is File) {
+        final name = p.basename(entity.path);
+        if (name.startsWith('page') &&
+            name.endsWith('.png') &&
+            entity.lengthSync() > 0) {
+          found++;
+        }
+      }
+    }
+    return found >= expectedCount;
   }
 
   bool hasAyahInfoDatabase(PageProvider provider) {

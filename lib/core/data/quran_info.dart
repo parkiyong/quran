@@ -188,6 +188,7 @@ class QuranInfo {
   }
 
   SuraAyah getSuraAyahFromAyahId(int ayahId) {
+    if (ayahId <= 1) return const SuraAyah(1, 1);
     var sura = 1;
     var remaining = ayahId;
     while (sura <= QuranConstants.numberOfSuras &&
@@ -195,10 +196,10 @@ class QuranInfo {
       remaining -= _suraNumAyahs[sura - 1];
       sura++;
     }
-    return SuraAyah(
-      sura.clamp(1, QuranConstants.numberOfSuras),
-      remaining < 1 ? 1 : remaining,
-    );
+    if (sura > QuranConstants.numberOfSuras) {
+      return SuraAyah(QuranConstants.lastSura, _suraNumAyahs.last);
+    }
+    return SuraAyah(sura, remaining < 1 ? 1 : remaining);
   }
 
   int diff(SuraAyah start, SuraAyah end) =>

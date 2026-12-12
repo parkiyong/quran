@@ -58,10 +58,20 @@ class TranslationsStore extends ChangeNotifier {
 
   Future<void> refreshCatalog({
     String endpoint = 'https://quran.app/data/translations.php?v=5',
-  }) async {
+  }) {
+    final existing = _refreshInFlight;
+    if (existing != null) return existing;
+    final future = _performRefreshCatalog(endpoint: endpoint).whenComplete(() {
+      _refreshInFlight = null;
+    });
+    _refreshInFlight = future;
+    return future;
+  }
+
+  Future<void> _performRefreshCatalog({required String endpoint}) async {
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    _safeNotify();
     try {
       final response = await _httpClient.get(Uri.parse(endpoint));
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -78,14 +88,29 @@ class TranslationsStore extends ChangeNotifier {
       }
     } finally {
       _isLoading = false;
+      _safeNotify();
+    }
+  }
+
+  bool _disposed = false;
+  Future<void>? _refreshInFlight;
+
+  void _safeNotify() {
+    if (!_disposed) {
       notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   void syncInstalledStatus() {
     if (_translations.isEmpty) return;
     _rebuildItems([for (final item in _translations) item.translation]);
-    notifyListeners();
+    _safeNotify();
   }
 
   void _rebuildItems(List<Translation> rawList) {
@@ -118,8 +143,9 @@ class TranslationsStore extends ChangeNotifier {
   }
 
   Future<bool> downloadTranslation(Translation translation) async {
+    if (_downloadingIds.contains(translation.id)) return false;
     _downloadingIds.add(translation.id);
-    notifyListeners();
+    _safeNotify();
     try {
       final ok = await _downloadManager.downloadTranslation(
         translation.fileUrl,
@@ -135,7 +161,7 @@ class TranslationsStore extends ChangeNotifier {
       return ok;
     } finally {
       _downloadingIds.remove(translation.id);
-      notifyListeners();
+      _safeNotify();
     }
   }
 

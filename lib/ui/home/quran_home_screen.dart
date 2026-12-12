@@ -43,52 +43,26 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
   }
 
   Future<void> _showTagDialog({Tag? existing}) async {
-    final controller = TextEditingController(text: existing?.name ?? '');
-    final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
+    final result = await showDialog<({String? name, bool deleted})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? l10n.newTag : l10n.editTag),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(labelText: l10n.tagName),
-        ),
-        actions: [
-          if (existing != null)
-            TextButton(
-              onPressed: () {
-                AppScope.of(context).bookmarksStore.deleteTag(existing.id);
-                if (_selectedTagId == existing.id) {
-                  setState(() => _selectedTagId = null);
-                }
-                Navigator.of(ctx).pop(false);
-              },
-              child: Text(l10n.delete),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.save),
-          ),
-        ],
-      ),
+      builder: (_) => _TagEditDialog(existing: existing),
     );
-    if (confirmed == true && mounted) {
-      final name = controller.text.trim();
-      if (name.isNotEmpty) {
-        final store = AppScope.of(context).bookmarksStore;
-        if (existing == null) {
-          store.addTag(name);
-        } else {
-          store.renameTag(existing.id, name);
-        }
+    if (result == null || !mounted) return;
+    final store = AppScope.of(context).bookmarksStore;
+    if (result.deleted && existing != null) {
+      store.deleteTag(existing.id);
+      if (_selectedTagId == existing.id) {
+        setState(() => _selectedTagId = null);
       }
+      return;
     }
-    controller.dispose();
+    final name = result.name?.trim() ?? '';
+    if (name.isEmpty) return;
+    if (existing == null) {
+      store.addTag(name);
+    } else {
+      store.renameTag(existing.id, name);
+    }
   }
 
   @override
@@ -619,6 +593,63 @@ class _JumpToPageOrVerseDialogState extends State<_JumpToPageOrVerseDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(onPressed: _submit, child: Text(l10n.go)),
+      ],
+    );
+  }
+}
+
+class _TagEditDialog extends StatefulWidget {
+  const _TagEditDialog({this.existing});
+
+  final Tag? existing;
+
+  @override
+  State<_TagEditDialog> createState() => _TagEditDialogState();
+}
+
+class _TagEditDialogState extends State<_TagEditDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.existing?.name ?? '');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(widget.existing == null ? l10n.newTag : l10n.editTag),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(labelText: l10n.tagName),
+      ),
+      actions: [
+        if (widget.existing != null)
+          TextButton(
+            onPressed: () =>
+                Navigator.of(context).pop((name: null, deleted: true)),
+            child: Text(l10n.delete),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop((
+            name: _controller.text,
+            deleted: false,
+          )),
+          child: Text(l10n.save),
+        ),
       ],
     );
   }

@@ -174,6 +174,7 @@ void main() {
     ayahDb
       ..createSync(recursive: true)
       ..writeAsBytesSync(List<int>.filled(2048, 1));
+    deps.fileManager.markMushafImagesComplete(warshProvider);
 
     await tester.pumpWidget(QuranApp(deps: deps));
     await tester.pumpAndSettle();

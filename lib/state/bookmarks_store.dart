@@ -84,9 +84,18 @@ class BookmarksStore extends ChangeNotifier {
     return id;
   }
 
-  void renameTag(int tagId, String newName) {
-    _db.renameTag(tagId, newName);
-    refresh();
+  bool renameTag(int tagId, String newName) {
+    final clean = newName.trim();
+    if (clean.isEmpty) return false;
+    final conflict = _tags.any(
+      (t) => t.id != tagId && t.name.toLowerCase() == clean.toLowerCase(),
+    );
+    if (conflict) return false;
+    final ok = _db.renameTag(tagId, clean);
+    if (ok) {
+      refresh();
+    }
+    return ok;
   }
 
   void deleteTag(int tagId) {

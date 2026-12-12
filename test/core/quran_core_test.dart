@@ -165,5 +165,11 @@ void main() {
       }
       expect(info.getPageNumberForSura(114), 605);
     });
+
+    test('QuranInfo.getSuraAyahFromAyahId clamps out-of-range ayahIds', () {
+      final info = QuranInfo(MadaniDataSource());
+      expect(info.getSuraAyahFromAyahId(0), const SuraAyah(1, 1));
+      expect(info.getSuraAyahFromAyahId(99999), const SuraAyah(114, 6));
+    });
   });
 }

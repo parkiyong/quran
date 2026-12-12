@@ -41,12 +41,17 @@ class _QuranDataScreenState extends State<QuranDataScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: ListenableBuilder(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - 48).clamp(0.0, double.infinity),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: ListenableBuilder(
                 listenable: downloadStore,
                 builder: (context, _) {
                   final progress = downloadStore.state;
@@ -144,6 +149,8 @@ class _QuranDataScreenState extends State<QuranDataScreen> {
               ),
             ),
           ),
+        ),
+      ),
         ),
       ),
     );

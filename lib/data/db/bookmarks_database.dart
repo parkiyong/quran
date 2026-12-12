@@ -18,6 +18,20 @@ class BookmarksDatabase {
     }
   }
 
+  T _inTransaction<T>(Database db, T Function() action) {
+    db.execute('BEGIN');
+    try {
+      final result = action();
+      db.execute('COMMIT');
+      return result;
+    } catch (_) {
+      try {
+        db.execute('ROLLBACK');
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
   void _initializeSchema() {
     _withDb((db) {
       db.execute('''
@@ -102,7 +116,7 @@ class BookmarksDatabase {
   List<RecentPage> queryRecentPages() {
     return _withDb((db) {
       final rows = db.select(
-        'SELECT page, added_date FROM last_pages ORDER BY added_date DESC LIMIT ${QuranConstants.maxRecentPages}',
+        'SELECT page, added_date FROM last_pages ORDER BY added_date DESC, _id DESC LIMIT ${QuranConstants.maxRecentPages}',
       );
       return [
         for (final r in rows)
@@ -127,8 +141,10 @@ class BookmarksDatabase {
 
   void removeBookmark(int bookmarkId) {
     _withDb((db) {
-      db.execute('DELETE FROM bookmark_tag WHERE bookmark_id = ?', [bookmarkId]);
-      db.execute('DELETE FROM bookmarks WHERE _id = ?', [bookmarkId]);
+      _inTransaction(db, () {
+        db.execute('DELETE FROM bookmark_tag WHERE bookmark_id = ?', [bookmarkId]);
+        db.execute('DELETE FROM bookmarks WHERE _id = ?', [bookmarkId]);
+      });
     });
   }
 
@@ -146,46 +162,57 @@ class BookmarksDatabase {
     });
   }
 
-  void renameTag(int tagId, String newName) {
+  bool renameTag(int tagId, String newName) {
     final clean = newName.trim();
-    if (clean.isEmpty) return;
-    _withDb((db) {
-      db.execute('UPDATE tags SET name = ? WHERE _id = ?', [clean, tagId]);
+    if (clean.isEmpty) return false;
+    return _withDb((db) {
+      try {
+        db.execute('UPDATE tags SET name = ? WHERE _id = ?', [clean, tagId]);
+        return true;
+      } on SqliteException {
+        return false;
+      }
     });
   }
 
   void deleteTag(int tagId) {
     _withDb((db) {
-      db.execute('DELETE FROM bookmark_tag WHERE tag_id = ?', [tagId]);
-      db.execute('DELETE FROM tags WHERE _id = ?', [tagId]);
+      _inTransaction(db, () {
+        db.execute('DELETE FROM bookmark_tag WHERE tag_id = ?', [tagId]);
+        db.execute('DELETE FROM tags WHERE _id = ?', [tagId]);
+      });
     });
   }
 
   void updateBookmarkTags(int bookmarkId, Set<int> tagIds) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     _withDb((db) {
-      db.execute('DELETE FROM bookmark_tag WHERE bookmark_id = ?', [bookmarkId]);
-      for (final tagId in tagIds) {
-        db.execute(
-          'INSERT OR IGNORE INTO bookmark_tag(bookmark_id, tag_id, added_date) VALUES (?, ?, ?)',
-          [bookmarkId, tagId, now],
-        );
-      }
+      _inTransaction(db, () {
+        db.execute('DELETE FROM bookmark_tag WHERE bookmark_id = ?', [bookmarkId]);
+        for (final tagId in tagIds) {
+          db.execute(
+            'INSERT OR IGNORE INTO bookmark_tag(bookmark_id, tag_id, added_date) VALUES (?, ?, ?)',
+            [bookmarkId, tagId, now],
+          );
+        }
+      });
     });
   }
 
   void recordRecentPage(int page) {
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final now = DateTime.now().millisecondsSinceEpoch;
     _withDb((db) {
-      db.execute(
-        'INSERT OR REPLACE INTO last_pages(page, added_date) VALUES (?, ?)',
-        [page, now],
-      );
-      db.execute('''
-        DELETE FROM last_pages WHERE page NOT IN (
-          SELECT page FROM last_pages ORDER BY added_date DESC LIMIT ${QuranConstants.maxRecentPages}
-        )
-      ''');
+      _inTransaction(db, () {
+        db.execute(
+          'INSERT OR REPLACE INTO last_pages(page, added_date) VALUES (?, ?)',
+          [page, now],
+        );
+        db.execute('''
+          DELETE FROM last_pages WHERE page NOT IN (
+            SELECT page FROM last_pages ORDER BY added_date DESC, _id DESC LIMIT ${QuranConstants.maxRecentPages}
+          )
+        ''');
+      });
     });
   }
 }

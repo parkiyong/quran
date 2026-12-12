@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/quran_display_data.dart';
@@ -19,13 +21,23 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
+  Timer? _debounce;
   List<SearchResultItem> _results = const [];
   String _query = '';
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onQueryChanged(String query) {
+    _debounce?.cancel();
+    setState(() {});
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) _runSearch(query);
+    });
   }
 
   void _runSearch(String query) {
@@ -54,13 +66,15 @@ class _SearchScreenState extends State<SearchScreen> {
             hintText: l10n.searchHint,
             border: InputBorder.none,
           ),
-          onChanged: _runSearch,
+          onChanged: _onQueryChanged,
         ),
         actions: [
           if (_controller.text.isNotEmpty)
             IconButton(
+              tooltip: l10n.close,
               icon: const Icon(Icons.clear),
               onPressed: () {
+                _debounce?.cancel();
                 _controller.clear();
                 _runSearch('');
               },
@@ -112,17 +126,22 @@ class _SearchScreenState extends State<SearchScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          '$suraName ${item.sura}:${item.ayah}',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelLarge
-                                              ?.copyWith(
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .primary,
-                                              ),
+                                        Expanded(
+                                          child: Text(
+                                            '$suraName ${item.sura}:${item.ayah}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelLarge
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
+                                                ),
+                                          ),
                                         ),
+                                        const SizedBox(width: 8),
                                         Text(
                                           l10n.pageNumber(item.page),
                                           style: Theme.of(context)

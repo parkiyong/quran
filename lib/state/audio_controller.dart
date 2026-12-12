@@ -91,9 +91,9 @@ class AudioController extends ChangeNotifier {
     required this._fileManager,
     required this._downloadManager,
     required this._settingsStore,
-    required this._quranInfo,
+    QuranInfo? quranInfo,
     required this._player,
-  }) {
+  }) : _quranInfoOverride = quranInfo {
     final s = _settingsStore.settings;
     _state = AudioPlaybackState(
       selectedQari: DefaultQariCatalog.byId(s.selectedQariId),
@@ -101,13 +101,21 @@ class AudioController extends ChangeNotifier {
       verseRepeatCount: s.audioRepeatVerseCount,
       rangeRepeatCount: s.audioRepeatRangeCount,
     );
+    _selectedQariNotifier = ValueNotifier<Qari>(_state.selectedQari);
   }
 
   final QuranFileManager _fileManager;
   final QuranDownloadManager _downloadManager;
   final SettingsStore _settingsStore;
-  final QuranInfo _quranInfo;
+  final QuranInfo? _quranInfoOverride;
   final AudioPlayerAdapter _player;
+
+  QuranInfo get _activeQuranInfo =>
+      _quranInfoOverride ??
+      QuranInfo(
+        PageProviderRegistry.getProvider(_settingsStore.settings.mushafType)
+            .dataSource,
+      );
 
   final Map<String, SuraTimingDatabase> _timingCache = {};
   late AudioPlaybackState _state;
@@ -122,6 +130,7 @@ class AudioController extends ChangeNotifier {
   final ValueNotifier<SuraAyah?> _currentVerseNotifier =
       ValueNotifier<SuraAyah?>(null);
   final ValueNotifier<bool> _isActiveNotifier = ValueNotifier<bool>(false);
+  late final ValueNotifier<Qari> _selectedQariNotifier;
 
   void Function(SuraAyah verse, int page)? onActiveVerseChanged;
 
@@ -129,6 +138,7 @@ class AudioController extends ChangeNotifier {
   ValueListenable<SuraAyah?> get currentVerseListenable =>
       _currentVerseNotifier;
   ValueListenable<bool> get isActiveListenable => _isActiveNotifier;
+  ValueListenable<Qari> get selectedQariListenable => _selectedQariNotifier;
   List<Qari> get availableQaris => DefaultQariCatalog.qaris;
 
   void _emit(AudioPlaybackState next) {
@@ -136,6 +146,7 @@ class AudioController extends ChangeNotifier {
     _state = next;
     _currentVerseNotifier.value = next.currentVerse;
     _isActiveNotifier.value = next.isActive;
+    _selectedQariNotifier.value = next.selectedQari;
     notifyListeners();
   }
 
@@ -154,7 +165,7 @@ class AudioController extends ChangeNotifier {
         end: currentEnd ??
             SuraAyah(
               currentVerse.sura,
-              _quranInfo.getNumberOfAyahs(currentVerse.sura),
+              _activeQuranInfo.getNumberOfAyahs(currentVerse.sura),
             ),
       );
     }
@@ -200,7 +211,7 @@ class AudioController extends ChangeNotifier {
   }
 
   Future<void> playPage(int page) {
-    final bounds = _quranInfo.getPageBounds(page);
+    final bounds = _activeQuranInfo.getPageBounds(page);
     return playFrom(
       SuraAyah(bounds[0], bounds[1]),
       end: SuraAyah(bounds[2], bounds[3]),
@@ -209,8 +220,8 @@ class AudioController extends ChangeNotifier {
 
   Future<void> playFrom(SuraAyah start, {SuraAyah? end}) async {
     final gen = ++_playbackGen;
-    final targetEnd =
-        end ?? SuraAyah(start.sura, _quranInfo.getNumberOfAyahs(start.sura));
+    final targetEnd = end ??
+        SuraAyah(start.sura, _activeQuranInfo.getNumberOfAyahs(start.sura));
     _remainingVerseRepeats = _state.verseRepeatCount;
     _remainingRangeRepeats = _state.rangeRepeatCount;
     _emit(
@@ -242,7 +253,7 @@ class AudioController extends ChangeNotifier {
   Future<void> nextAyah() async {
     final current = _state.currentVerse;
     if (current == null) return;
-    final next = _quranInfo.getNextAyah(current);
+    final next = _activeQuranInfo.getNextAyah(current);
     if (next == null) return;
     final gen = ++_playbackGen;
     _remainingVerseRepeats = _state.verseRepeatCount;
@@ -252,7 +263,7 @@ class AudioController extends ChangeNotifier {
   Future<void> previousAyah() async {
     final current = _state.currentVerse;
     if (current == null) return;
-    final prev = _quranInfo.getPreviousAyah(current);
+    final prev = _activeQuranInfo.getPreviousAyah(current);
     if (prev == null) return;
     final gen = ++_playbackGen;
     _remainingVerseRepeats = _state.verseRepeatCount;
@@ -316,13 +327,31 @@ class AudioController extends ChangeNotifier {
           statusMessage: 'Downloading timing DB for ${qari.name}...',
         ),
       );
-      await _downloadManager.downloadQariTimingDatabase(qari);
+      final ok = await _downloadManager.downloadQariTimingDatabase(qari);
       if (_disposed || gen != _playbackGen) return;
+      if (!ok && !_fileManager.fileExists(dbPath)) {
+        _emit(
+          _state.copyWith(
+            phase: PlaybackPhase.error,
+            statusMessage: 'Unable to load timing database for ${qari.name}',
+          ),
+        );
+        return;
+      }
     }
 
     final timingDb = _getTimingDb(dbPath);
-    final timings = timingDb?.getAyahTimingsForSura(verse.sura) ?? const [];
-    final seekMs = timingDb?.findStartTimeMsForAyah(timings, verse.ayah) ?? 0;
+    if (timingDb == null) {
+      _emit(
+        _state.copyWith(
+          phase: PlaybackPhase.error,
+          statusMessage: 'Unable to load timing database for ${qari.name}',
+        ),
+      );
+      return;
+    }
+    final timings = timingDb.getAyahTimingsForSura(verse.sura);
+    final seekMs = timingDb.findStartTimeMsForAyah(timings, verse.ayah);
 
     if (_activeSurahInPlayer == verse.sura &&
         (_player.isPlaying || wasPaused)) {
@@ -502,7 +531,7 @@ class AudioController extends ChangeNotifier {
         }
 
         _remainingVerseRepeats = _state.verseRepeatCount;
-        final nextVerse = _quranInfo.getNextAyah(currentVerse);
+        final nextVerse = _activeQuranInfo.getNextAyah(currentVerse);
         final endVerse = _state.endVerse;
         if (nextVerse != null && (endVerse == null || nextVerse <= endVerse)) {
           await _startPlaybackForVerse(nextVerse, gen);
@@ -522,7 +551,7 @@ class AudioController extends ChangeNotifier {
   }
 
   void _notifyVerseChanged(SuraAyah verse) {
-    final page = _quranInfo.getPageFromSuraAyah(verse.sura, verse.ayah);
+    final page = _activeQuranInfo.getPageFromSuraAyah(verse.sura, verse.ayah);
     if (page > 0) {
       onActiveVerseChanged?.call(verse, page);
     }
@@ -539,7 +568,7 @@ class AudioController extends ChangeNotifier {
         _fileManager.getGaplessSuraAudioPath(qari.path, sura),
       );
     }
-    final totalAyahs = _quranInfo.getNumberOfAyahs(sura);
+    final totalAyahs = _activeQuranInfo.getNumberOfAyahs(sura);
     return totalAyahs > 0 &&
         _fileManager.fileExists(
           _fileManager.getGappedAyahAudioPath(qari.path, sura, 1),
@@ -562,7 +591,7 @@ class AudioController extends ChangeNotifier {
       return ok;
     }
 
-    final totalAyahs = _quranInfo.getNumberOfAyahs(sura);
+    final totalAyahs = _activeQuranInfo.getNumberOfAyahs(sura);
     var allOk = true;
     for (var ayah = 1; ayah <= totalAyahs; ayah++) {
       final dest = _fileManager.getGappedAyahAudioPath(qari.path, sura, ayah);
@@ -586,7 +615,7 @@ class AudioController extends ChangeNotifier {
         _fileManager.getGaplessSuraAudioPath(qari.path, sura),
       );
     } else {
-      final totalAyahs = _quranInfo.getNumberOfAyahs(sura);
+      final totalAyahs = _activeQuranInfo.getNumberOfAyahs(sura);
       for (var ayah = 1; ayah <= totalAyahs; ayah++) {
         _fileManager.deletePath(
           _fileManager.getGappedAyahAudioPath(qari.path, sura, ayah),
@@ -604,6 +633,7 @@ class AudioController extends ChangeNotifier {
     _trackerTimer = null;
     _currentVerseNotifier.dispose();
     _isActiveNotifier.dispose();
+    _selectedQariNotifier.dispose();
     unawaited(_player.dispose().catchError((_) {}));
     super.dispose();
   }

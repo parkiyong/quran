@@ -136,6 +136,7 @@ class _TranslationRowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final t = item.translation;
     return Card(
       child: ListTile(
@@ -166,21 +167,25 @@ class _TranslationRowCard extends StatelessWidget {
                     children: [
                       if (item.isActive) ...[
                         IconButton(
+                          tooltip: WidgetsLocalizations.of(context).reorderItemUp,
                           icon: const Icon(Icons.arrow_upward, size: 18),
                           onPressed: onMoveUp,
                         ),
                         IconButton(
+                          tooltip: WidgetsLocalizations.of(context).reorderItemDown,
                           icon: const Icon(Icons.arrow_downward, size: 18),
                           onPressed: onMoveDown,
                         ),
                       ],
                       IconButton(
+                        tooltip: l10n.delete,
                         icon: const Icon(Icons.delete_outline),
                         onPressed: onDelete,
                       ),
                     ],
                   )
                 : IconButton(
+                    tooltip: l10n.download,
                     icon: const Icon(Icons.download_rounded),
                     onPressed: onDownload,
                   ),

@@ -221,20 +221,21 @@ class AudioManagerScreen extends StatefulWidget {
 }
 
 class _AudioManagerScreenState extends State<AudioManagerScreen> {
-  final Map<int, double> _progressBySura = {};
+  final Map<(int, int), double> _progressBySura = {};
 
   Future<void> _downloadSura(Qari qari, int sura) async {
     final audio = AppScope.of(context).audioController;
-    setState(() => _progressBySura[sura] = 0);
+    final key = (qari.id, sura);
+    setState(() => _progressBySura[key] = 0);
     await audio.downloadSuraAudio(
       qari,
       sura,
       onProgress: (p) {
-        if (mounted) setState(() => _progressBySura[sura] = p);
+        if (mounted) setState(() => _progressBySura[key] = p);
       },
     );
     if (mounted) {
-      setState(() => _progressBySura.remove(sura));
+      setState(() => _progressBySura.remove(key));
     }
   }
 
@@ -246,10 +247,9 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.audioManager)),
-      body: ListenableBuilder(
-        listenable: audio,
-        builder: (context, _) {
-          final qari = audio.state.selectedQari;
+      body: ValueListenableBuilder<Qari>(
+        valueListenable: audio.selectedQariListenable,
+        builder: (context, qari, _) {
           return Column(
             children: [
               ListTile(
@@ -268,7 +268,7 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
                   itemBuilder: (context, index) {
                     final sura = index + 1;
                     final downloaded = audio.isSuraDownloaded(qari, sura);
-                    final progress = _progressBySura[sura];
+                    final progress = _progressBySura[(qari.id, sura)];
 
                     return ListTile(
                       leading: CircleAvatar(

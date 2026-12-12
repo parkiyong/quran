@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
+import 'package:quran/core/data/page_provider.dart';
+import 'package:quran/core/models/quran_models.dart';
 import 'package:quran/data/download/quran_download_manager.dart';
 import 'package:quran/data/storage/quran_file_manager.dart';
 
@@ -91,5 +93,19 @@ void main() {
 
     expect(requestCount, 1);
     expect(File(target).readAsBytesSync(), [7, 8, 9]);
+  });
+
+  test('hasAllPageImages requires completion marker or full page set', () {
+    final provider = PageProviderRegistry.getProvider(MushafType.madani);
+    for (final page in [1, 302, 604]) {
+      final path = fileManager.resolvePageImagePath(provider, page);
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1, 2, 3]);
+    }
+    expect(fileManager.hasAllPageImages(provider), isFalse);
+
+    fileManager.markMushafImagesComplete(provider);
+    expect(fileManager.hasAllPageImages(provider), isTrue);
   });
 }

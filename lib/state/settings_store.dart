@@ -31,12 +31,28 @@ class SettingsStore extends ChangeNotifier {
   }
 
   void _persist(QuranAppSettings updated) {
+    File? tmpFile;
     try {
       final file = File(_fileManager.getSettingsFilePath());
       file.parent.createSync(recursive: true);
       const encoder = JsonEncoder.withIndent('  ');
-      file.writeAsStringSync(encoder.convert(updated.toJson()));
-    } catch (_) {}
+      tmpFile = File('${file.path}.tmp');
+      tmpFile.writeAsStringSync(encoder.convert(updated.toJson()), flush: true);
+      try {
+        tmpFile.renameSync(file.path);
+      } on FileSystemException {
+        if (file.existsSync()) {
+          file.deleteSync();
+        }
+        tmpFile.renameSync(file.path);
+      }
+    } catch (_) {
+      if (tmpFile != null && tmpFile.existsSync()) {
+        try {
+          tmpFile.deleteSync();
+        } catch (_) {}
+      }
+    }
   }
 
   void _update(QuranAppSettings Function(QuranAppSettings current) transform) {

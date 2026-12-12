@@ -24,11 +24,7 @@ class ShareService {
   }) async {
     final filePath = p.join(_fileManager.tempDir, fileName);
     await File(filePath).writeAsBytes(pngBytes, flush: true);
-    try {
-      await Share.shareXFiles([XFile(filePath)], text: caption);
-      return filePath;
-    } catch (_) {
-      return filePath;
-    }
+    await Share.shareXFiles([XFile(filePath)], text: caption);
+    return filePath;
   }
 }

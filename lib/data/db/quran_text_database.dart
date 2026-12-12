@@ -27,7 +27,10 @@ class QuranTextDatabase {
           'SELECT value FROM properties WHERE property = ?',
           [prop],
         );
-        return rows.isEmpty ? 1 : (rows.first.columnAt(0) as num).toInt();
+        if (rows.isEmpty) return 1;
+        final raw = rows.first.columnAt(0);
+        if (raw is num) return raw.toInt();
+        return int.tryParse(raw?.toString() ?? '') ?? 1;
       });
     } catch (_) {
       return 1;
@@ -174,9 +177,13 @@ class QuranTextDatabase {
             }
           }
         } else {
+          final escaped = trimmed
+              .replaceAll(r'\', r'\\')
+              .replaceAll('%', r'\%')
+              .replaceAll('_', r'\_');
           final rows = db.select(
-            'SELECT $suraCol, $ayahCol, text FROM $table WHERE text LIKE ? ORDER BY $suraCol ASC, $ayahCol ASC LIMIT ?',
-            ['%$trimmed%', limit],
+            "SELECT $suraCol, $ayahCol, text FROM $table WHERE text LIKE ? ESCAPE '\\' ORDER BY $suraCol ASC, $ayahCol ASC LIMIT ?",
+            ['%$escaped%', limit],
           );
           for (final r in rows) {
             final sura = (r.columnAt(0) as num).toInt();

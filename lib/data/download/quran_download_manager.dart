@@ -236,6 +236,7 @@ class QuranDownloadManager {
             onStateChanged(state);
           },
         );
+        _fileManager.markMushafImagesComplete(provider);
       }
 
       if (needAyahInfo) {
