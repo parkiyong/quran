@@ -18,13 +18,6 @@ generated:
 - `lib/ui/app_scope.dart` (`AppDependencies`, `AppScope`): Dependency graph wiring and `InheritedWidget` provider.
 - `.agents/skills/verify-quran/SKILL.md`: Windows desktop E2E verification harness (Flutter Driver + seeded Mushaf/SQLite data).
 
-# Bundle Map
-
-- [Application Architecture](/architecture.md) — Layered structure, DI, and navigation.
-- [Data & SQLite Layer](/data-sqlite-layer.md) — SQLite databases, file management, and downloads.
-- [State Stores](/state-stores.md) — `ChangeNotifier` stores and `QuranContentService`.
-- [Audio and Reader Flows](/audio-reader-flows.md) — Mushaf reading, translations, and synchronized audio playback.
-
 # How This App Was Developed
 
 ## Assessment
