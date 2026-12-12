@@ -27,8 +27,9 @@ class AudioplayersAdapter implements AudioPlayerAdapter {
       _isPlaying = state == PlayerState.playing;
     });
     _completeSub = _player.onPlayerComplete.listen((_) {
+      final cb = _onCompletion;
       _isPlaying = false;
-      _onCompletion?.call();
+      cb?.call();
     });
   }
 
@@ -37,6 +38,7 @@ class AudioplayersAdapter implements AudioPlayerAdapter {
   StreamSubscription<void>? _completeSub;
   void Function()? _onCompletion;
   bool _isPlaying = false;
+  int _playToken = 0;
 
   @override
   bool get isPlaying => _isPlaying;
@@ -49,22 +51,31 @@ class AudioplayersAdapter implements AudioPlayerAdapter {
     void Function()? onCompletion,
     void Function(String error)? onError,
   }) async {
-    _onCompletion = onCompletion;
+    final token = ++_playToken;
+    _onCompletion = null;
     try {
       await _player.stop();
+      if (token != _playToken) return;
       final source = fileOrUrl.startsWith('http://') ||
               fileOrUrl.startsWith('https://')
           ? UrlSource(fileOrUrl)
           : DeviceFileSource(fileOrUrl);
-      await _player.setPlaybackRate(speed);
+      _onCompletion = onCompletion;
       await _player.play(
         source,
         position: startPositionMs > 0
             ? Duration(milliseconds: startPositionMs)
             : null,
       );
+      if (token != _playToken) return;
+      if (speed != 1.0) {
+        await _player.setPlaybackRate(speed);
+      }
+      if (token != _playToken) return;
       _isPlaying = true;
     } catch (e) {
+      if (token != _playToken) return;
+      _onCompletion = null;
       _isPlaying = false;
       onError?.call(e.toString());
     }
@@ -84,6 +95,7 @@ class AudioplayersAdapter implements AudioPlayerAdapter {
 
   @override
   Future<void> stop() async {
+    _playToken++;
     _onCompletion = null;
     await _player.stop();
     _isPlaying = false;
@@ -104,6 +116,8 @@ class AudioplayersAdapter implements AudioPlayerAdapter {
 
   @override
   Future<void> dispose() async {
+    _playToken++;
+    _onCompletion = null;
     await _stateSub?.cancel();
     await _completeSub?.cancel();
     await _player.dispose();

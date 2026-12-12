@@ -40,7 +40,7 @@ class _QuranAppState extends State<QuranApp> {
       builder: (_) => QuranDataScreen(
         mushafType: mushaf,
         onBundleReady: _openHomeReplacingAll,
-        onOpenMushafSelector: _openMushafSelector,
+        onOpenMushafSelector: () => _openMushafSelector(fromDataPrompt: true),
       ),
     );
     if (replaceCurrent) {
@@ -68,13 +68,15 @@ class _QuranAppState extends State<QuranApp> {
     );
   }
 
-  void _openMushafSelector() {
+  void _openMushafSelector({bool fromDataPrompt = false}) {
     _nav.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => PageSelectScreen(
           onMushafSelected: (selected) {
             if (!widget.deps.downloadStore.isMushafBundleReady(selected)) {
               _openDataPrompt(replaceCurrent: true);
+            } else if (fromDataPrompt) {
+              _openHomeReplacingAll();
             } else {
               _nav.pop();
             }
@@ -161,7 +163,8 @@ class _QuranAppState extends State<QuranApp> {
                 : QuranDataScreen(
                     mushafType: initialMushaf,
                     onBundleReady: _openHomeReplacingAll,
-                    onOpenMushafSelector: _openMushafSelector,
+                    onOpenMushafSelector: () =>
+                        _openMushafSelector(fromDataPrompt: true),
                   ),
           );
         },

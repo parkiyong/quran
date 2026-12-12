@@ -140,4 +140,30 @@ void main() {
       expect(decoded.appLocaleCode, 'ar');
     });
   });
+
+  group('QaloonDataSource and NaskhDataSource', () {
+    test('QaloonDataSource page bounds and quarters stay within Qaloon ayah counts', () {
+      final info = QuranInfo(QaloonDataSource());
+      for (var p = info.firstPage; p <= info.numberOfPages; p++) {
+        final bounds = info.getPageBounds(p);
+        expect(bounds[1], lessThanOrEqualTo(info.getNumberOfAyahs(bounds[0])),
+            reason: 'Page $p start ayah out of bounds');
+        expect(bounds[3], lessThanOrEqualTo(info.getNumberOfAyahs(bounds[2])),
+            reason: 'Page $p end ayah out of bounds');
+      }
+      for (final q in info.quarters) {
+        expect(q.ayah, lessThanOrEqualTo(info.getNumberOfAyahs(q.sura)),
+            reason: 'Quarter $q out of bounds');
+      }
+    });
+
+    test('NaskhDataSource pads quarterStartByPage with -1 and maps Sura 114 to page 605', () {
+      final naskh = NaskhDataSource();
+      final info = QuranInfo(naskh);
+      for (var idx = 604; idx <= 609; idx++) {
+        expect(naskh.quarterStartByPage[idx], -1);
+      }
+      expect(info.getPageNumberForSura(114), 605);
+    });
+  });
 }

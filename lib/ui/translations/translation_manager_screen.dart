@@ -19,6 +19,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final store = AppScope.of(context).translationsStore;
       if (store.translations.isEmpty && !store.isLoading) {
         store.refreshCatalog();

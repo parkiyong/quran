@@ -71,44 +71,103 @@ class QuranDownloadManager {
 
   final http.Client _httpClient;
   final QuranFileManager _fileManager;
+  final Map<String, Future<void>> _inFlightDownloads = {};
+  int _tempNonce = 0;
 
   Future<void> downloadFile(
     String url,
     String targetPath, {
     void Function(int bytesRead, int totalBytes)? onProgress,
   }) async {
-    _fileManager.ensureDir(p.dirname(targetPath));
-    final tmpPath = p.join(_fileManager.tempDir, '${p.basename(targetPath)}.part');
-    final tmpFile = File(tmpPath);
-    if (tmpFile.existsSync()) {
-      tmpFile.deleteSync();
+    final key = p.normalize(targetPath);
+    final existing = _inFlightDownloads[key];
+    if (existing != null) {
+      return existing;
     }
 
-    final request = http.Request('GET', Uri.parse(url));
-    final response = await _httpClient.send(request);
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw HttpException('HTTP ${response.statusCode} when downloading $url');
-    }
-
-    final total = response.contentLength ?? -1;
-    var downloaded = 0;
-    final sink = tmpFile.openWrite();
+    final future = _performDownloadFile(
+      url,
+      targetPath,
+      onProgress: onProgress,
+    );
+    _inFlightDownloads[key] = future;
     try {
-      await for (final chunk in response.stream) {
-        sink.add(chunk);
-        downloaded += chunk.length;
-        onProgress?.call(downloaded, total);
-      }
-      await sink.flush();
+      await future;
     } finally {
-      await sink.close();
+      _inFlightDownloads.remove(key);
     }
+  }
 
-    final targetFile = File(targetPath);
-    if (targetFile.existsSync()) {
-      targetFile.deleteSync();
+  Future<void> _performDownloadFile(
+    String url,
+    String targetPath, {
+    void Function(int bytesRead, int totalBytes)? onProgress,
+  }) async {
+    _fileManager.ensureDir(p.dirname(targetPath));
+    final tmpPath =
+        '$targetPath.${DateTime.now().microsecondsSinceEpoch}.${++_tempNonce}.part';
+    final tmpFile = File(tmpPath);
+
+    try {
+      final request = http.Request('GET', Uri.parse(url));
+      final response = await _httpClient.send(request);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        await response.stream.drain<void>();
+        throw HttpException('HTTP ${response.statusCode} when downloading $url');
+      }
+
+      final total = response.contentLength ?? -1;
+      var downloaded = 0;
+      final sink = tmpFile.openWrite();
+      try {
+        await for (final chunk in response.stream) {
+          sink.add(chunk);
+          downloaded += chunk.length;
+          onProgress?.call(downloaded, total);
+        }
+        await sink.flush();
+      } finally {
+        await sink.close();
+      }
+
+      if (total > 0 && downloaded != total) {
+        throw HttpException(
+          'Incomplete download ($downloaded/$total bytes) for $url',
+        );
+      }
+
+      _replaceFileSafely(tmpFile, File(targetPath));
+    } catch (_) {
+      if (tmpFile.existsSync()) {
+        try {
+          tmpFile.deleteSync();
+        } catch (_) {}
+      }
+      rethrow;
     }
-    tmpFile.renameSync(targetPath);
+  }
+
+  void _replaceFileSafely(File tmpFile, File targetFile) {
+    try {
+      tmpFile.renameSync(targetFile.path);
+    } on FileSystemException {
+      if (!targetFile.existsSync()) rethrow;
+      final backupFile = File('${targetFile.path}.${++_tempNonce}.bak');
+      targetFile.renameSync(backupFile.path);
+      try {
+        tmpFile.renameSync(targetFile.path);
+      } catch (_) {
+        if (backupFile.existsSync() && !targetFile.existsSync()) {
+          backupFile.renameSync(targetFile.path);
+        }
+        rethrow;
+      }
+      if (backupFile.existsSync()) {
+        try {
+          backupFile.deleteSync();
+        } catch (_) {}
+      }
+    }
   }
 
   Future<void> downloadAndExtractZip(
@@ -117,7 +176,10 @@ class QuranDownloadManager {
     void Function(int bytesRead, int totalBytes)? onProgress,
     void Function()? onExtracting,
   }) async {
-    final zipTemp = p.join(_fileManager.tempDir, 'archive_${url.hashCode}.zip');
+    final zipTemp = p.join(
+      _fileManager.tempDir,
+      'archive_${url.hashCode}_${++_tempNonce}.zip',
+    );
     try {
       await downloadFile(url, zipTemp, onProgress: onProgress);
       onExtracting?.call();

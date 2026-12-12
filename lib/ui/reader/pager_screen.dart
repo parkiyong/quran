@@ -1,12 +1,14 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/quran_display_data.dart';
 import '../../core/data/quran_info.dart';
 import '../../core/models/quran_models.dart';
+import '../../state/audio_controller.dart';
 import '../app_scope.dart';
 import '../audio/audio_bar.dart';
 import '../l10n_ext.dart';
@@ -36,33 +38,54 @@ class _PagerScreenState extends State<PagerScreen> {
   late int _currentPage;
   bool _showChrome = true;
   SuraAyah? _selectedVerse;
+  AudioController? _audioController;
+  void Function(SuraAyah, int)? _verseCallback;
+  bool _lastUseDual = false;
+  int _lastTotalPages = 604;
+
+  int _indexForPage(int page, bool useDual, int totalPages) {
+    final clamped = page.clamp(1, totalPages);
+    return useDual ? (clamped - 1) ~/ 2 : clamped - 1;
+  }
+
+  int _pageForIndex(int index, bool useDual, int totalPages) {
+    final page = useDual ? index * 2 + 1 : index + 1;
+    return page.clamp(1, totalPages);
+  }
 
   @override
   void initState() {
     super.initState();
     _currentPage = widget.initialPage;
     _selectedVerse = widget.initialHighlightVerse;
-    _pageController = PageController(initialPage: (_currentPage - 1).clamp(0, 609));
+    _pageController = PageController(initialPage: (_currentPage - 1).clamp(0, 9999));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final deps = AppScope.of(context);
+      _audioController = deps.audioController;
       _recordPage(_currentPage);
-      deps.audioController.onActiveVerseChanged = (verse, page) {
+      _verseCallback = (verse, page) {
         if (!mounted) return;
-        if (page != _currentPage && _pageController.hasClients) {
+        final targetIdx = _indexForPage(page, _lastUseDual, _lastTotalPages);
+        if (_pageController.hasClients &&
+            (_pageController.page?.round() ?? -1) != targetIdx) {
           _pageController.animateToPage(
-            page - 1,
+            targetIdx,
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeOut,
           );
         }
       };
+      deps.audioController.onActiveVerseChanged = _verseCallback;
     });
   }
 
   @override
   void dispose() {
+    if (identical(_audioController?.onActiveVerseChanged, _verseCallback)) {
+      _audioController?.onActiveVerseChanged = null;
+    }
     _pageController.dispose();
     super.dispose();
   }
@@ -260,7 +283,8 @@ class _PagerScreenState extends State<PagerScreen> {
       listenable: Listenable.merge([
         deps.settingsStore,
         deps.bookmarksStore,
-        deps.audioController,
+        deps.audioController.currentVerseListenable,
+        deps.audioController.isActiveListenable,
       ]),
       builder: (context, _) {
         final settings = deps.settingsStore.settings;
@@ -270,12 +294,25 @@ class _PagerScreenState extends State<PagerScreen> {
           nightTextBrightness: settings.nightModeTextBrightness,
           nightBgBrightness: settings.nightModeBackgroundBrightness,
         );
-        final audioVerse = deps.audioController.state.currentVerse;
+        final audioVerse = deps.audioController.currentVerseListenable.value;
         final isPageBookmarked = deps.bookmarksStore.isPageBookmarked(_currentPage);
         final isWide = MediaQuery.sizeOf(context).width >= 720;
         final useDual = settings.isDualPageEnabled &&
             isWide &&
             settings.readerViewMode == ReaderViewMode.mushafPage;
+        final totalPages = info.numberOfPages;
+        final itemCount = useDual ? (totalPages + 1) ~/ 2 : totalPages;
+        if (_lastUseDual != useDual || _lastTotalPages != totalPages) {
+          _lastUseDual = useDual;
+          _lastTotalPages = totalPages;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || !_pageController.hasClients) return;
+            final targetIdx = _indexForPage(_currentPage, useDual, totalPages);
+            if ((_pageController.page?.round() ?? -1) != targetIdx) {
+              _pageController.jumpToPage(targetIdx);
+            }
+          });
+        }
 
         return Scaffold(
           backgroundColor: pageColors.backgroundColor,
@@ -335,46 +372,44 @@ class _PagerScreenState extends State<PagerScreen> {
               : null,
           body: Stack(
             children: [
-              Directionality(
-                textDirection: TextDirection.rtl,
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: info.numberOfPages,
-                  onPageChanged: (index) {
-                    final page = index + 1;
-                    setState(() {
-                      _currentPage = page;
-                      _selectedVerse = null;
-                    });
-                    _recordPage(page);
-                  },
-                  itemBuilder: (context, index) {
-                    final page = index + 1;
-                    return _PageContentView(
-                      page: page,
-                      info: info,
-                      settings: settings,
-                      pageColors: pageColors,
-                      useDual: useDual,
-                      isWide: isWide,
-                      selectedVerse: _selectedVerse,
-                      audioVerse: audioVerse,
-                      bookmarkedAyahKeys: {
-                        for (final b in deps.bookmarksStore.bookmarks)
-                          if (b.suraAyah != null) b.suraAyah!.key,
-                      },
-                      onTapPage: () =>
-                          setState(() => _showChrome = !_showChrome),
-                      onSelectVerse: (verse) => setState(() {
-                        _selectedVerse = verse;
-                        _showChrome = true;
-                      }),
-                      onOpenTranslationsManager:
-                          widget.onOpenTranslationsManager,
-                      onOpenDataPrompt: widget.onOpenDataPrompt,
-                    );
-                  },
-                ),
+              PageView.builder(
+                reverse: !context.isRtl,
+                controller: _pageController,
+                itemCount: itemCount,
+                onPageChanged: (index) {
+                  final page = _pageForIndex(index, useDual, totalPages);
+                  setState(() {
+                    _currentPage = page;
+                    _selectedVerse = null;
+                  });
+                  _recordPage(page);
+                },
+                itemBuilder: (context, index) {
+                  final page = _pageForIndex(index, useDual, totalPages);
+                  return _PageContentView(
+                    page: page,
+                    info: info,
+                    settings: settings,
+                    pageColors: pageColors,
+                    useDual: useDual,
+                    isWide: isWide,
+                    selectedVerse: _selectedVerse,
+                    audioVerse: audioVerse,
+                    bookmarkedAyahKeys: {
+                      for (final b in deps.bookmarksStore.bookmarks)
+                        if (b.suraAyah != null) b.suraAyah!.key,
+                    },
+                    onTapPage: () =>
+                        setState(() => _showChrome = !_showChrome),
+                    onSelectVerse: (verse) => setState(() {
+                      _selectedVerse = verse;
+                      _showChrome = true;
+                    }),
+                    onOpenTranslationsManager:
+                        widget.onOpenTranslationsManager,
+                    onOpenDataPrompt: widget.onOpenDataPrompt,
+                  );
+                },
               ),
               if (_selectedVerse != null)
                 Positioned(
@@ -477,6 +512,7 @@ class _PageContentView extends StatelessWidget {
   Widget build(BuildContext context) {
     final mushaf = useDual && page + 1 <= info.numberOfPages
         ? Row(
+            textDirection: TextDirection.rtl,
             children: [
               Expanded(
                 child: _MushafPageSurface(
@@ -596,6 +632,8 @@ class _MushafPageSurface extends StatefulWidget {
 class _MushafPageSurfaceState extends State<_MushafPageSurface> {
   AyahCoordinates? _ayahCoords;
   Size _imageSize = const Size(1024, 1656);
+  String _imagePath = '';
+  bool _imageExists = false;
 
   @override
   void didChangeDependencies() {
@@ -617,7 +655,12 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
     final coords = deps.contentService
         .getAyahCoordinates(widget.page, widget.settings.mushafType);
     final provider = deps.contentService.getPageProvider(widget.settings.mushafType);
+    final path = deps.contentService
+        .getPageImageFilePath(widget.page, widget.settings.mushafType);
+    final file = File(path);
     _ayahCoords = coords;
+    _imagePath = path;
+    _imageExists = file.existsSync() && file.lengthSync() > 0;
     _imageSize = Size(
       provider.pageWidth.toDouble(),
       provider.pageWidth * 1.617,
@@ -646,14 +689,10 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
 
   @override
   Widget build(BuildContext context) {
-    final deps = AppScope.of(context);
     final l10n = context.l10n;
     final useArabic = context.isArabicLocale;
-    final imagePath = deps.contentService
-        .getPageImageFilePath(widget.page, widget.settings.mushafType);
-    final file = File(imagePath);
 
-    if (!file.existsSync() || file.lengthSync() == 0) {
+    if (!_imageExists) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -726,7 +765,7 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
               builder: (context, constraints) {
                 final boxSize = constraints.biggest;
                 Widget img = Image.file(
-                  file,
+                  File(_imagePath),
                   fit: BoxFit.contain,
                   gaplessPlayback: true,
                 );
@@ -841,11 +880,11 @@ class _AyahHighlightPainter extends CustomPainter {
   bool shouldRepaint(covariant _AyahHighlightPainter oldDelegate) =>
       oldDelegate.selectedVerseKey != selectedVerseKey ||
       oldDelegate.audioVerseKey != audioVerseKey ||
-      oldDelegate.bookmarkedAyahKeys != bookmarkedAyahKeys ||
+      !setEquals(oldDelegate.bookmarkedAyahKeys, bookmarkedAyahKeys) ||
       oldDelegate.coordinates != coordinates;
 }
 
-class _TranslationPageSurface extends StatelessWidget {
+class _TranslationPageSurface extends StatefulWidget {
   const _TranslationPageSurface({
     required this.page,
     required this.settings,
@@ -865,110 +904,140 @@ class _TranslationPageSurface extends StatelessWidget {
   final VoidCallback onOpenTranslationsManager;
 
   @override
-  Widget build(BuildContext context) {
+  State<_TranslationPageSurface> createState() =>
+      _TranslationPageSurfaceState();
+}
+
+class _TranslationPageSurfaceState extends State<_TranslationPageSurface> {
+  List<VerseWithTranslations> _verses = const [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadVerses();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TranslationPageSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.page != widget.page ||
+        oldWidget.settings.mushafType != widget.settings.mushafType ||
+        !listEquals(
+          oldWidget.settings.activeTranslationFileNames,
+          widget.settings.activeTranslationFileNames,
+        )) {
+      _loadVerses();
+    }
+  }
+
+  void _loadVerses() {
     final deps = AppScope.of(context);
+    _verses = deps.contentService
+        .getVersesForPage(widget.page, widget.settings.mushafType);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final verses =
-        deps.contentService.getVersesForPage(page, settings.mushafType);
+    final settings = widget.settings;
+    final pageColors = widget.pageColors;
 
-    return Directionality(
-      textDirection: Directionality.of(context),
-      child: Container(
-        color: pageColors.backgroundColor,
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-          itemCount: verses.length + (settings.activeTranslationFileNames.isEmpty ? 1 : 0),
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            if (settings.activeTranslationFileNames.isEmpty && index == 0) {
-              return Card(
-                color: pageColors.cardSurfaceColor,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.noActiveTranslations,
-                        style: TextStyle(color: pageColors.primaryTextColor),
-                      ),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        onPressed: onOpenTranslationsManager,
-                        child: Text(l10n.openTranslationManager),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-            final vIdx = settings.activeTranslationFileNames.isEmpty
-                ? index - 1
-                : index;
-            final verse = verses[vIdx];
-            final sa = SuraAyah(verse.sura, verse.ayah);
-            final isSelected = selectedVerse == sa;
-            final isAudio = audioVerse == sa;
-
+    return Container(
+      color: pageColors.backgroundColor,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
+        itemCount:
+            _verses.length + (settings.activeTranslationFileNames.isEmpty ? 1 : 0),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          if (settings.activeTranslationFileNames.isEmpty && index == 0) {
             return Card(
-              color: isSelected
-                  ? QuranColors.ayahSelectionHighlight
-                  : (isAudio
-                      ? QuranColors.ayahAudioHighlight
-                      : pageColors.cardSurfaceColor),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => onSelectVerse(sa),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        '${verse.sura}:${verse.ayah}',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: pageColors.headerFooterColor,
-                            ),
-                      ),
-                      if (settings.showArabicInTranslation &&
-                          verse.arabicText.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          '${verse.arabicText} ﴿${QuranDisplayData.toArabicNumber(verse.ayah)}﴾',
-                          textDirection: TextDirection.rtl,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: settings.arabicFontSize,
-                            height: 1.8,
-                            color: pageColors.primaryTextColor,
-                          ),
-                        ),
-                      ],
-                      for (final tr in verse.translations) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          tr.translatorName,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: pageColors.headerFooterColor,
-                              ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          tr.text.text,
-                          style: TextStyle(
-                            fontSize: settings.translationFontSize,
-                            height: 1.5,
-                            color: pageColors.secondaryTextColor,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+              color: pageColors.cardSurfaceColor,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.noActiveTranslations,
+                      style: TextStyle(color: pageColors.primaryTextColor),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: widget.onOpenTranslationsManager,
+                      child: Text(l10n.openTranslationManager),
+                    ),
+                  ],
                 ),
               ),
             );
-          },
-        ),
+          }
+          final vIdx = settings.activeTranslationFileNames.isEmpty
+              ? index - 1
+              : index;
+          final verse = _verses[vIdx];
+          final sa = SuraAyah(verse.sura, verse.ayah);
+          final isSelected = widget.selectedVerse == sa;
+          final isAudio = widget.audioVerse == sa;
+
+          return Card(
+            color: isSelected
+                ? QuranColors.ayahSelectionHighlight
+                : (isAudio
+                    ? QuranColors.ayahAudioHighlight
+                    : pageColors.cardSurfaceColor),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => widget.onSelectVerse(sa),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '${verse.sura}:${verse.ayah}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: pageColors.headerFooterColor,
+                          ),
+                    ),
+                    if (settings.showArabicInTranslation &&
+                        verse.arabicText.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '${verse.arabicText} ﴿${QuranDisplayData.toArabicNumber(verse.ayah)}﴾',
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: settings.arabicFontSize,
+                          height: 1.8,
+                          color: pageColors.primaryTextColor,
+                        ),
+                      ),
+                    ],
+                    for (final tr in verse.translations) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        tr.translatorName,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: pageColors.headerFooterColor,
+                            ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        tr.text.text,
+                        style: TextStyle(
+                          fontSize: settings.translationFontSize,
+                          height: 1.5,
+                          color: pageColors.secondaryTextColor,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -7,9 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:quran/app.dart';
 import 'package:quran/data/audio/audio_player_adapter.dart';
 import 'package:quran/l10n/generated/app_localizations.dart';
+import 'package:quran/core/data/page_provider.dart';
+import 'package:quran/core/models/quran_models.dart';
 import 'package:quran/ui/app_scope.dart';
 import 'package:quran/ui/dataprompt/quran_data_screen.dart';
 import 'package:quran/ui/home/quran_home_screen.dart';
+import 'package:quran/ui/pageselect/page_select_screen.dart';
 
 class _NoopAudioPlayer implements AudioPlayerAdapter {
   @override
@@ -115,5 +118,76 @@ void main() {
       Directionality.of(tester.element(find.byType(QuranHomeScreen))),
       TextDirection.rtl,
     );
+  });
+
+  testWidgets('QuranHomeScreen Bookmarks tab renders tags without InputChip assertion error',
+      (tester) async {
+    deps.settingsStore.setAppLocaleCode('en');
+    deps.bookmarksStore.addTag('Favorites');
+    await tester.pumpWidget(
+      AppScope(
+        deps: deps,
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: QuranHomeScreen(
+            onOpenPage: (_, _) {},
+            onOpenSearch: () {},
+            onOpenMushafSelector: () {},
+            onOpenTranslationsManager: () {},
+            onOpenAudioManager: () {},
+            onOpenSettings: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bookmarks'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Favorites'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'QuranDataScreen -> PageSelectScreen selecting ready mushaf navigates to QuranHomeScreen',
+      (tester) async {
+    deps.settingsStore.setAppLocaleCode('en');
+    // Prepare Warsh bundle on disk so it is already ready.
+    final warshProvider = PageProviderRegistry.getProvider(MushafType.warsh);
+    for (final page in [
+      warshProvider.dataSource.pagesToSkip + 1,
+      (warshProvider.dataSource.pagesToSkip + 1 + warshProvider.dataSource.numberOfPages) ~/ 2,
+      warshProvider.dataSource.numberOfPages,
+    ]) {
+      final path = deps.fileManager.resolvePageImagePath(warshProvider, page);
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1, 2, 3, 4]);
+    }
+    final ayahDb = File(deps.fileManager.getAyahInfoDatabasePath(warshProvider));
+    ayahDb
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List<int>.filled(2048, 1));
+
+    await tester.pumpWidget(QuranApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QuranDataScreen), findsOneWidget);
+
+    await tester.tap(find.byType(TextButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(PageSelectScreen), findsOneWidget);
+
+    await tester.tap(find.text(MushafType.warsh.defaultTitle));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QuranHomeScreen), findsOneWidget);
+    expect(find.byType(QuranDataScreen), findsNothing);
   });
 }

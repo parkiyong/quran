@@ -48,8 +48,24 @@ class QuranFileManager {
   String getArabicDatabasePath(PageProvider provider) =>
       p.join(databasesDir, provider.arabicDatabaseName);
 
+  String _safeFileInDir(String baseDir, String rawFileName) {
+    final clean = p.basename(rawFileName);
+    if (clean.isEmpty || clean == '.' || clean == '..') {
+      throw ArgumentError.value(rawFileName, 'fileName', 'Invalid file name');
+    }
+    final resolved = p.join(baseDir, clean);
+    if (!p.isWithin(p.canonicalize(baseDir), p.canonicalize(resolved))) {
+      throw ArgumentError.value(
+        rawFileName,
+        'fileName',
+        'Path escapes target directory',
+      );
+    }
+    return resolved;
+  }
+
   String getTranslationDatabasePath(String fileName) =>
-      p.join(databasesDir, fileName);
+      _safeFileInDir(databasesDir, fileName);
 
   String getBookmarksDatabasePath() => p.join(databasesDir, 'quran_bookmarks.db');
 
@@ -143,19 +159,48 @@ class QuranFileManager {
   }
 
   static void _extractZipSync(String zipFilePath, String destinationDir) {
+    final canonicalDest = p.canonicalize(destinationDir);
     final inputStream = InputFileStream(zipFilePath);
     try {
       final archive = ZipDecoder().decodeStream(inputStream);
       for (final file in archive.files) {
         if (!file.isFile) continue;
         final baseName = p.basename(file.name);
-        if (baseName.isEmpty || baseName.startsWith('.')) continue;
+        if (baseName.isEmpty ||
+            baseName == '.' ||
+            baseName == '..' ||
+            baseName.startsWith('.')) {
+          continue;
+        }
         final outPath = p.join(destinationDir, baseName);
-        final outStream = OutputFileStream(outPath);
+        if (!p.isWithin(canonicalDest, p.canonicalize(outPath))) {
+          throw ArgumentError.value(
+            file.name,
+            'file.name',
+            'Zip entry escapes destination directory',
+          );
+        }
+        final tmpPath = '$outPath.part';
+        final outStream = OutputFileStream(tmpPath);
         try {
           file.writeContent(outStream);
         } finally {
           outStream.closeSync();
+        }
+        final tmpFile = File(tmpPath);
+        try {
+          final targetFile = File(outPath);
+          if (targetFile.existsSync()) {
+            targetFile.deleteSync();
+          }
+          tmpFile.renameSync(outPath);
+        } catch (_) {
+          if (tmpFile.existsSync()) {
+            try {
+              tmpFile.deleteSync();
+            } catch (_) {}
+          }
+          rethrow;
         }
       }
     } finally {

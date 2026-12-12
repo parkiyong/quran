@@ -433,7 +433,9 @@ class _BookmarksTab extends StatelessWidget {
                   label: Text(tag.name),
                   onSelected: (_) =>
                       onSelectTag(selectedTagId == tag.id ? null : tag.id),
-                  onPressed: () => onEditTag(tag),
+                  deleteIcon: const Icon(Icons.edit, size: 16),
+                  deleteButtonTooltipMessage: l10n.editTag,
+                  onDeleted: () => onEditTag(tag),
                 ),
                 const SizedBox(width: 8),
               ],

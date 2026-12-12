@@ -416,6 +416,18 @@ class QaloonDataSource extends MadaniDataSource {
   @override
   List<int> get numberOfAyahsForSuraArray => _qaloonNumAyahs;
 
+  @override
+  late final List<int> ayahForPageArray = List.unmodifiable([
+    for (var i = 0; i < super.ayahForPageArray.length; i++)
+      super.ayahForPageArray[i].clamp(1, _qaloonNumAyahs[suraForPageArray[i] - 1]),
+  ]);
+
+  @override
+  late final List<SuraAyah> quartersArray = List.unmodifiable([
+    for (final q in super.quartersArray)
+      SuraAyah(q.sura, q.ayah.clamp(1, _qaloonNumAyahs[q.sura - 1])),
+  ]);
+
   static const List<int> _qaloonNumAyahs = [
     7, 285, 200, 175, 122, 167, 206, 76, 130, 109, 121, 111, 44, 54, 99, 128,
     110, 105, 99, 134, 111, 76, 119, 62, 77, 226, 95, 88, 69, 59, 33, 30,
@@ -448,8 +460,14 @@ class NaskhDataSource extends MadaniDataSource {
   ]);
 
   @override
+  late final List<int> pageForSuraArray = List.unmodifiable([
+    ...super.pageForSuraArray.sublist(0, QuranConstants.numberOfSuras - 1),
+    605,
+  ]);
+
+  @override
   late final List<int> quarterStartByPage = List.unmodifiable([
     ...super.quarterStartByPage,
-    0, 0, 0, 0, 0, 0,
+    -1, -1, -1, -1, -1, -1,
   ]);
 }
