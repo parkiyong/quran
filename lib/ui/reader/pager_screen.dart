@@ -272,6 +272,7 @@ class _PagerScreenState extends State<PagerScreen> {
                   ),
                   actions: [
                     IconButton(
+                      key: const ValueKey('reader_view_mode_button'),
                       tooltip: switch (settings.readerViewMode) {
                         ReaderViewMode.mushafPage => l10n.viewModeMushaf,
                         ReaderViewMode.translation => l10n.viewModeTranslation,
@@ -287,6 +288,7 @@ class _PagerScreenState extends State<PagerScreen> {
                       onPressed: () => _cycleViewMode(settings.readerViewMode),
                     ),
                     IconButton(
+                      key: const ValueKey('reader_bookmark_button'),
                       tooltip: l10n.bookmarks,
                       icon: Icon(
                         isPageBookmarked
@@ -297,6 +299,7 @@ class _PagerScreenState extends State<PagerScreen> {
                           deps.bookmarksStore.togglePageBookmark(_currentPage),
                     ),
                     IconButton(
+                      key: const ValueKey('reader_theme_button'),
                       tooltip: l10n.pageTheme,
                       icon: const Icon(Icons.palette_outlined),
                       onPressed: _showThemeSheet,
@@ -1027,6 +1030,7 @@ class _AyahSelectionActionBar extends StatelessWidget {
                       onPressed: onPlay,
                     ),
                     IconButton(
+                      key: const ValueKey('ayah_bookmark_button'),
                       tooltip: l10n.bookmarks,
                       icon: Icon(
                         isBookmarked ? Icons.bookmark : Icons.bookmark_border,

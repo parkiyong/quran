@@ -84,16 +84,19 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
               title: Text(l10n.appTitle),
               actions: [
                 IconButton(
+                  key: const ValueKey('home_search_button'),
                   tooltip: l10n.search,
                   icon: const Icon(Icons.search),
                   onPressed: widget.onOpenSearch,
                 ),
                 IconButton(
+                  key: const ValueKey('home_jump_button'),
                   tooltip: l10n.jumpToPageOrVerse,
                   icon: const Icon(Icons.shortcut_rounded),
                   onPressed: () => _showJumpDialog(info),
                 ),
                 PopupMenuButton<String>(
+                  key: const ValueKey('home_menu_button'),
                   onSelected: (value) {
                     switch (value) {
                       case 'mushaf':

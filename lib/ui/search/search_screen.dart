@@ -60,6 +60,7 @@ class _SearchScreenState extends State<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: TextField(
+          key: const ValueKey('search_input'),
           controller: _controller,
           autofocus: true,
           decoration: InputDecoration(

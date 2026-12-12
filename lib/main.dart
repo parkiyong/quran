@@ -9,12 +9,19 @@ import 'ui/app_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final rootDir = await _resolveAppDataDirectory();
+  final rootDir = await resolveAppDataDirectory();
   final deps = AppDependencies(rootDirectoryPath: rootDir);
   runApp(QuranApp(deps: deps));
 }
 
-Future<String> _resolveAppDataDirectory() async {
+Future<String> resolveAppDataDirectory() async {
+  const defineDir = String.fromEnvironment('QURAN_DATA_DIR');
+  final envDir = Platform.environment['QURAN_DATA_DIR']?.trim() ?? '';
+  final overrideDir = defineDir.isNotEmpty ? defineDir : envDir;
+  if (overrideDir.isNotEmpty) {
+    Directory(overrideDir).createSync(recursive: true);
+    return overrideDir;
+  }
   try {
     final dir = await getApplicationSupportDirectory();
     return p.join(dir.path, 'quran_data');
