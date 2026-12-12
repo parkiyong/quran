@@ -1,0 +1,197 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OKF — quran/.okf</title>
+<meta property="og:title" content="OKF — quran/.okf">
+<meta property="og:description" content="11 concepts · interactive Open Knowledge Format knowledge graph">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js" integrity="sha384-IWROdLKRsN1UuJywMlWl7/blXQ8GEooN2n7dzTxfEPd7ybYIKCUJ2Ol/1Gpf3YV4" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@14.1.4/marked.min.js" integrity="sha384-lqPzN0kmFw9t2syAMwVPM4VbAyqsz/lPyYWbb2Xt6nSPM0WPNrpSWCUBgdcAdgnC" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.12/dist/purify.min.js" integrity="sha384-piCcpDdJ7qVeK4Tv8Z6Hpcr3ZBIgP16TxQTPVfsLFdZ5uDgwc3Y8Ho7oUnqf12qu" crossorigin="anonymous"></script>
+<style>
+ :root{--bg:#0e0f13;--panel:#16181f;--line:#262a35;--fg:#e6e8ee;--mut:#9aa3b2;--accent:#8ab4ff}
+ *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+   font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+ /* The row must be stated. Left implicit it sizes to `auto`, i.e. to the tallest
+    item — a long concept body then stretched #side past the viewport and the page
+    grew its own scrollbar on top of the panel's, which in turn forced a spurious
+    horizontal one. Pinning the row to 100% keeps the panel scrolling inside. */
+ #app{display:grid;grid-template-columns:minmax(0,1fr) 6px var(--side-w,400px);grid-template-rows:100%;height:100vh}
+ #stage{position:relative;min-width:0;overflow:hidden}
+ #cy{position:absolute;inset:0}
+ #split{cursor:col-resize;background:var(--line);touch-action:none} #split:hover,#split.drag{background:var(--accent)}
+ #side{background:var(--panel);overflow:auto;padding:18px}
+ #top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;align-items:flex-start;
+   justify-content:space-between;gap:8px 16px;padding:12px 18px;pointer-events:none}
+ header{padding-top:2px;min-width:0}
+ h1{font-size:15px;margin:0;font-weight:650} .sub{color:var(--mut);font-size:12px;margin-top:2px}
+ #bar{display:flex;flex-wrap:wrap;gap:8px;pointer-events:auto;min-width:0}
+ #bar input,#bar select{background:var(--panel);border:1px solid var(--line);color:var(--fg);
+   border-radius:8px;padding:8px 10px;outline:none;font-size:13px}
+ #search{width:240px;max-width:100%}
+ #legend{position:absolute;bottom:14px;left:18px;right:18px;z-index:5;display:flex;flex-wrap:wrap;gap:6px}
+ .chip{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);
+   border-radius:20px;padding:3px 10px;font-size:12px;color:var(--mut);cursor:pointer;user-select:none}
+ .chip.off{opacity:.4} .dot{width:10px;height:10px;border-radius:50%}
+ #side h2{font-size:17px;margin:.2em 0} .type{display:inline-block;border-radius:6px;padding:2px 8px;
+   font-size:11px;font-weight:600;color:#0e0f13} .desc{color:var(--mut);margin:8px 0 12px}
+ .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+ .tag{background:#1d2230;border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:11px;color:var(--mut)}
+ .meta{margin:10px 0;font-size:12px;color:var(--mut)} .meta div{padding:1px 0} .meta b{color:var(--fg);font-weight:600}
+ .sig{color:var(--mut)}
+ .badges{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+ .badge{border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;border:1px solid}
+ .t-unverified{color:#9aa3b2;border-color:#3a4150;background:#1d2230}
+ .t-machine{color:#8ab4ff;border-color:#2b4570;background:#141c2b}
+ .t-human{color:#4ade80;border-color:#276b45;background:#12211a}
+ .b-stale{color:#fca5a5;border-color:#7f2b2b;background:#241416}
+ .b-deprecated{color:#fbbf24;border-color:#7a5312;background:#241d10}
+ .b-unknown{color:#9aa3b2;border-color:#3a4150;background:#1d2230}
+ .rel{margin:10px 0} .rel h4{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+ .rel a{display:block;color:var(--accent);cursor:pointer;font-size:13px;padding:1px 0;text-decoration:none}
+ .rel a:hover{text-decoration:underline}
+ .body{border-top:1px solid var(--line);padding-top:12px;margin-top:12px} .body table{border-collapse:collapse;display:block;overflow:auto}
+ .body td,.body th{border:1px solid var(--line);padding:4px 8px} .body code{background:#1d2230;padding:1px 5px;border-radius:4px}
+ .body pre{background:#1d2230;padding:10px;border-radius:8px;overflow:auto} .body img{max-width:100%}
+ .empty{color:var(--mut)} a{color:var(--accent)}
+ .src{pointer-events:auto;color:var(--accent);margin-left:10px;text-decoration:none} .src:hover{text-decoration:underline}
+</style></head><body>
+<div id="app"><div id="stage"><div id="cy"></div>
+<div id="top"><header><h1>quran/.okf</h1><div class="sub">11 concepts · 29 links · OKF v0.3</div></header>
+<div id="bar">
+ <input id="search" placeholder="search concepts…">
+ <select id="type"><option value="">all types</option></select>
+ <select id="layout">
+  <option value="cose">force</option><option value="concentric">concentric</option>
+  <option value="breadthfirst">breadth-first</option><option value="circle">circle</option><option value="grid">grid</option>
+ </select>
+</div></div>
+<div id="legend"></div></div>
+<div id="split" role="separator" aria-orientation="vertical" title="drag to resize · double-click to reset"></div><div id="side"><p class="empty">Click a concept to inspect it.</p></div></div>
+<script>
+const NODES=[{"id": "architecture", "type": "Architecture", "title": "Application Architecture", "description": "Layered Flutter architecture, dependency injection via AppDependencies/AppScope, and screen navigation.", "tags": ["architecture", "flutter", "dependency-injection"], "group": "(root)", "sz": 35, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T09:51:00Z"}, "verified": [], "sources": [], "body": "# Overview\n\nThe Quran app is structured into four primary layers under `lib/`:\n\n| Layer | Directory | Responsibility |\n| --- | --- | --- |\n| Core | `lib/core/` | Domain models (`quran_models.dart`), page providers, and static Quran metadata (`quran_info.dart`, `quran_display_data.dart`, `quran_data_sources.dart`). |\n| Data | `lib/data/` | SQLite databases (`db/`), file/bundle storage (`storage/`), HTTP downloads (`download/`), audio playback adapter (`audio/`), and sharing (`platform/`). |\n| State | `lib/state/` | `ChangeNotifier` stores and `QuranContentService` coordinating UI state and data access. |\n| UI | `lib/ui/` | Screens, widgets, theme (`quran_theme.dart`), localization helpers (`l10n_ext.dart`), and `AppScope`. |\n\n# Dependency Injection\n\n`AppDependencies` (`lib/ui/app_scope.dart`) instantiates and wires all services and stores from a single `rootDirectoryPath` (with optional `httpClient` and `audioPlayer` overrides for testing):\n\n- `QuranFileManager` -> `QuranDownloadManager`, `ShareService`, `SettingsStore`, `DownloadStore`, `TranslationsStore`, `QuranContentService`, `AudioController`\n- `BookmarksDatabase` -> `BookmarksStore`\n- `AudioplayersAdapter` (default `AudioPlayerAdapter`) -> `AudioController`\n\n`AppScope` (an `InheritedWidget`) exposes `AppDependencies` to the widget tree via `AppScope.of(context)`. `AppDependencies.dispose()` tears down all `ChangeNotifier` stores, `AudioController`, and the `http.Client`.\n\n# Navigation\n\n`QuranApp` (`lib/app.dart`) uses a `NavigatorState` (`_navKey`) to route between:\n- `QuranHomeScreen` (home)\n- `QuranDataScreen` (initial/missing Mushaf bundle download prompt)\n- `PagerScreen` (Mushaf & translation reader; see [Audio and Reader Flows](/audio-reader-flows.md))\n- `PageSelectScreen` (Mushaf edition selector)\n- `TranslationManagerScreen`\n- `AudioManagerScreen`\n- `SearchScreen`\n- `SettingsScreen`\n\nBefore opening `PagerScreen`, `QuranApp._openPager` checks `downloadStore.isMushafBundleReady(mushaf)` and redirects to `QuranDataScreen` if the bundle is not yet downloaded.\n\n# Related Concepts\n\n- [Data & SQLite Layer](/data-sqlite-layer.md)\n- [State Stores](/state-stores.md)\n- [Audio and Reader Flows](/audio-reader-flows.md)"}, {"id": "audio-reader-flows", "type": "Workflow", "title": "Audio and Reader Flows", "description": "How Mushaf reading, translation viewing, and synchronized audio playback interact.", "tags": ["reader", "audio", "playback", "mushaf"], "group": "(root)", "sz": 30, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T09:51:00Z"}, "verified": [], "sources": [], "body": "# Reader Flow\n\n1. **Bundle Check**: Opening the reader via `QuranApp._openPager(page, verse)` checks `downloadStore.isMushafBundleReady(mushaf)`. If not ready, the app navigates to `QuranDataScreen` to download the Mushaf bundle.\n2. **Page Rendering**: `PagerScreen` (`lib/ui/reader/pager_screen.dart`) displays Mushaf pages or translations using `QuranContentService` and `AyahInfoDatabase` for ayah bounds/highlighting.\n3. **Verse Selection**: Tapping or navigating to a `SuraAyah` highlights the verse on the page and can trigger bookmarking, sharing (`ShareService`), or audio playback.\n\n# Audio Playback Flow\n\n1. **Controller**: `AudioController` (`lib/state/audio_controller.dart`) exposes `AudioPlaybackState` to `AudioBar` (`lib/ui/audio/audio_bar.dart`) and `PagerScreen`.\n2. **Adapter**: Playback commands are delegated to `AudioPlayerAdapter` (`AudioplayersAdapter` in production, or a mock in tests).\n3. **Timing Sync**: `SuraTimingDatabase` provides `AyahTimingEntry` records so `AudioController` can track and highlight the currently recited ayah as audio progresses.\n4. **Downloads**: Missing recitation audio is fetched via `QuranDownloadManager` and stored/resolved through `QuranFileManager`.\n\n# Related Concepts\n\n- [Application Architecture](/architecture.md)\n- [Data & SQLite Layer](/data-sqlite-layer.md)\n- [State Stores](/state-stores.md)"}, {"id": "core-models-metadata", "type": "Component", "title": "Core Domain Models & Metadata", "description": "Domain models, Mushaf page providers, and static Quran metadata under lib/core/.", "tags": ["core", "models", "metadata"], "group": "(root)", "sz": 28, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T10:23:00Z"}, "verified": [], "sources": [], "body": "# Overview\n\n`lib/core/` holds the domain models and static Quran/Mushaf metadata shared across data, state, and UI layers.\n\n# Modules\n\n| File | Responsibility |\n| --- | --- |\n| `lib/core/models/quran_models.dart` | Core value types such as `SuraAyah`, Mushaf types, and translation/bookmark/audio models. |\n| `lib/core/data/quran_info.dart` | Static Quran structural metadata (sura counts, ayah counts, page/juz mappings). |\n| `lib/core/data/quran_display_data.dart` | Display names and formatting helpers for suras, juz, and pages. |\n| `lib/core/data/page_provider.dart` | Page-count and layout configuration per Mushaf edition. |\n| `lib/core/data/quran_data_sources.dart` | Remote download endpoints and asset identifiers for Mushaf bundles, translations, and audio. |\n\n# Related Concepts\n\n- [Application Architecture](/architecture.md)\n- [Data & SQLite Layer](/data-sqlite-layer.md)"}, {"id": "data-sqlite-layer", "type": "Component", "title": "Data & SQLite Layer", "description": "Local SQLite databases, file management, and bundle download services under lib/data/.", "tags": ["data", "sqlite", "storage", "downloads"], "group": "(root)", "sz": 32, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T09:51:00Z"}, "verified": [], "sources": [], "body": "# Overview\n\nThe data layer (`lib/data/`) manages local persistence, SQLite queries, file paths, and remote asset downloads.\n\n# SQLite Databases (`lib/data/db/`)\n\nAll databases use `sqlite3` (`sqlite3_flutter_libs` on native platforms):\n\n| Class | File | Purpose |\n| --- | --- | --- |\n| `QuranTextDatabase` | `lib/data/db/quran_text_database.dart` | Queries Arabic Quran text and translation databases. |\n| `AyahInfoDatabase` | `lib/data/db/ayah_info_database.dart` | Stores/queries ayah coordinate bounds for Mushaf page rendering and tap/highlight hit-testing. |\n| `BookmarksDatabase` | `lib/data/db/bookmarks_database.dart` | Persists user bookmarks and tags/collections. |\n| `SuraTimingDatabase` | `lib/data/db/sura_timing_database.dart` | Provides `AyahTimingEntry` records mapping audio timestamps to sura/ayah for synchronized playback. |\n\n# Storage, Downloads & Platform\n\n- **`QuranFileManager`** (`lib/data/storage/quran_file_manager.dart`): Resolves all local directory and database paths under `rootDirectoryPath` (e.g., `getBookmarksDatabasePath()`, Mushaf bundles, translations, and audio files).\n- **`QuranDownloadManager`** (`lib/data/download/quran_download_manager.dart`): Downloads and extracts Mushaf/translation/audio archives using `http` and `archive`.\n- **`AudioPlayerAdapter`** (`lib/data/audio/audio_player_adapter.dart`): Abstraction over `audioplayers` (`AudioplayersAdapter`) for testability and lifecycle isolation.\n- **`ShareService`** (`lib/data/platform/share_service.dart`): Shares verses/pages via `share_plus`.\n\n# Related Concepts\n\n- [Application Architecture](/architecture.md)\n- [State Stores](/state-stores.md)"}, {"id": "getting-started", "type": "Reference", "title": "Getting started \u2014 Quran App", "description": "Agent orientation and bundle map for the Quran Flutter codebase.", "tags": ["orientation", "navigation"], "group": "(root)", "sz": 39, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T10:15:18Z"}, "verified": [], "sources": [], "body": "# Key Entrypoints\n\n- `lib/main.dart`: Application entrypoint.\n- `lib/app.dart` (`QuranApp`): Top-level `MaterialApp` and route navigation.\n- `lib/ui/app_scope.dart` (`AppDependencies`, `AppScope`): Dependency graph wiring and `InheritedWidget` provider.\n- `.agents/skills/verify-quran/SKILL.md`: Windows desktop E2E verification harness (Flutter Driver + seeded Mushaf/SQLite data).\n\n# Bundle Map\n\n- [Application Architecture](/architecture.md) \u2014 Layered structure, DI, and navigation.\n- [Data & SQLite Layer](/data-sqlite-layer.md) \u2014 SQLite databases, file management, and downloads.\n- [State Stores](/state-stores.md) \u2014 `ChangeNotifier` stores and `QuranContentService`.\n- [Audio and Reader Flows](/audio-reader-flows.md) \u2014 Mushaf reading, translations, and synchronized audio playback.\n\n# How This App Was Developed\n\n## Assessment\n\nThe app was migrated from the `quran_cmp` Kotlin Multiplatform project (32 Kotlin files, ~8,700 lines) to Flutter 3.50.3 / Dart 3.14.3:\n- **Core domain:** 5 Mushaf editions (`Madani`, `Tajweed`, `Warsh`, `Qaloon`, `Naskh`), 16 Qaris (12 gapless, 4 gapped), static page/juz/surah/quarter tables, and ayah bounding-box consolidation.\n- **Persistence & I/O:** 4 SQLite database types (`ayahinfo`, `quran_text`/translations, `quran_bookmarks.db`, and gapless `timings`), zip bundle downloads with atomic `.part` staging, and JSON settings.\n- **UI & Localization:** 8 screens (`DataPrompt`, `Home`, `Pager`, `PageSelect`, `TranslationManager`, `AudioManager`, `Search`, `Settings`). The 42 `strings.xml` files in `quran_cmp` were unused in Kotlin, so Flutter ARB localization (`en` LTR + `ar` RTL) was built fresh.\n\n## Architectural Decision\n\nTwo shapes were evaluated before writing code:\n- **Shape A (chosen):** Focused `ChangeNotifier` stores (`SettingsStore`, `BookmarksStore`, `DownloadStore`, `TranslationsStore`, `AudioController`), `QuranContentService`, `AppScope` (`InheritedWidget`), and typed Flutter `Navigator` routes. Uses `sqlite3`, `http`, `archive`, `audioplayers`, `path_provider`, and `share_plus` with zero codegen frameworks.\n- **Shape B (rejected):** `flutter_riverpod` + `go_router`, which would add framework indirection without simplifying an 8-screen local app.\n\n## Skills Used\n\n| Skill | Role in Development |\n| --- | --- |\n| `/pstack:poteto-mode` | Guided phased execution, domain modeling (`PlaybackPhase`, `DownloadPhase`), and deterministic tooling (`tool/port_static_data.py` to extract static tables from Kotlin). |\n| `/pstack:architect` | Defined module boundaries (`lib/core/`, `lib/data/`, `lib/state/`, `lib/ui/`) and single-owner state stores before implementation. |\n| `flutter-setup-localization` | Configured `l10n.yaml`, `app_en.arb`, `app_ar.arb`, and `GlobalMaterialLocalizations.delegates` for live English LTR and Arabic RTL switching. |\n| `/pstack:create-verification-skill` | Generated `.agents/skills/verify-quran/` to launch an isolated Windows `quran.exe` with seeded data, drive UI flows via Flutter Driver, and verify SQLite/JSON side effects. |\n| `okf` | Captured the resulting architecture, data layer, state stores, and workflows in `.okf/`. |"}, {"id": "localization-theming", "type": "Component", "title": "Localization & Theming", "description": "Multi-language ARB localization and Material theming under lib/l10n/ and lib/ui/theme/.", "tags": ["l10n", "localization", "theming", "rtl"], "group": "(root)", "sz": 27, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T10:23:00Z"}, "verified": [], "sources": [], "body": "# Localization (`lib/l10n/`)\n\n- **ARB Sources**: `lib/l10n/app_en.arb` (English) and `lib/l10n/app_ar.arb` (Arabic).\n- **Generated Code**: `lib/l10n/generated/app_localizations.dart` (plus `_en.dart` and `_ar.dart`), generated via `flutter: generate: true` in `pubspec.yaml`.\n- **UI Helper**: `lib/ui/l10n_ext.dart` provides `BuildContext` extensions for concise localized string access.\n\n# Theming (`lib/ui/theme/`)\n\n- `lib/ui/theme/quran_theme.dart` defines the application's light/dark Material themes and reader typography/color tokens, driven by `SettingsStore`.\n\n# Related Concepts\n\n- [Application Architecture](/architecture.md)\n- [State Stores](/state-stores.md)"}, {"id": "mushaf-translation-settings-ui", "type": "Component", "title": "Mushaf, Translation & Settings UI", "description": "Screens for Mushaf bundle downloads, edition selection, translation management, and reader settings.", "tags": ["ui", "mushaf", "translations", "settings"], "group": "(root)", "sz": 28, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T10:24:00Z"}, "verified": [], "sources": [], "body": "# Screens\n\n| Screen / Widget | File | Purpose |\n| --- | --- | --- |\n| `QuranDataScreen` | `lib/ui/dataprompt/quran_data_screen.dart` | Prompts and tracks downloading the active Mushaf bundle when not yet ready. |\n| `PageSelectScreen` | `lib/ui/pageselect/page_select_screen.dart` | Allows switching between Mushaf editions and triggers data prompts if needed. |\n| `TranslationManagerScreen` | `lib/ui/translations/translation_manager_screen.dart` | Lists, downloads, and toggles available translations via `TranslationsStore`. |\n| `SettingsScreen` | `lib/ui/settings/settings_screen.dart` | App-wide preferences backed by `SettingsStore`. |\n| `ReaderAppearanceSettings` | `lib/ui/settings/reader_appearance_settings.dart` | Reader typography, theme, and display controls. |\n\n# Related Concepts\n\n- [Application Architecture](/architecture.md)\n- [State Stores](/state-stores.md)\n- [Localization & Theming](/localization-theming.md)"}, {"id": "search-bookmarks", "type": "Workflow", "title": "Search & Bookmarks", "description": "Full-text search across Quran/translations and persistent bookmark management.", "tags": ["search", "bookmarks", "sqlite"], "group": "(root)", "sz": 27, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T10:23:00Z"}, "verified": [], "sources": [], "body": "# Search\n\n- `SearchScreen` (`lib/ui/search/search_screen.dart`) queries `QuranContentService` (`lib/state/quran_content_service.dart`), which searches Arabic Quran text and downloaded translations via `QuranTextDatabase`.\n- Selecting a search result navigates to `PagerScreen` at the matching page and highlights the target `SuraAyah`.\n\n# Bookmarks\n\n- `BookmarksStore` (`lib/state/bookmarks_store.dart`) manages bookmark state and notifies UI listeners.\n- Persistence is backed by `BookmarksDatabase` (`lib/data/db/bookmarks_database.dart`), stored at `QuranFileManager.getBookmarksDatabasePath()`.\n\n# Related Concepts\n\n- [Data & SQLite Layer](/data-sqlite-layer.md)\n- [State Stores](/state-stores.md)\n- [Audio and Reader Flows](/audio-reader-flows.md)"}, {"id": "state-stores", "type": "Component", "title": "State Stores", "description": "ChangeNotifier stores and QuranContentService managing application state under lib/state/.", "tags": ["state", "change-notifier", "stores"], "group": "(root)", "sz": 30, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T09:51:00Z"}, "verified": [], "sources": [], "body": "# Overview\n\nApplication state is managed by `ChangeNotifier` stores and a content service in `lib/state/`, wired together in `AppDependencies` (`lib/ui/app_scope.dart`).\n\n# Stores & Services\n\n| Class | File | Responsibility |\n| --- | --- | --- |\n| `SettingsStore` | `lib/state/settings_store.dart` | Persists and notifies listeners on user settings (selected `mushafType`, reader appearance, etc.). |\n| `BookmarksStore` | `lib/state/bookmarks_store.dart` | Manages bookmarks backed by `BookmarksDatabase`. |\n| `DownloadStore` | `lib/state/download_store.dart` | Tracks Mushaf bundle readiness (`isMushafBundleReady`) and download progress via `QuranDownloadManager`. |\n| `TranslationsStore` | `lib/state/translations_store.dart` | Manages available, downloaded, and active translations. |\n| `QuranContentService` | `lib/state/quran_content_service.dart` | Coordinates `QuranFileManager`, `SettingsStore`, and `TranslationsStore` to load page content and search results. |\n| `AudioController` | `lib/state/audio_controller.dart` | Manages `AudioPlaybackState`, audio playback, and ayah timing synchronization. |\n\n# Related Concepts\n\n- [Application Architecture](/architecture.md)\n- [Data & SQLite Layer](/data-sqlite-layer.md)\n- [Audio and Reader Flows](/audio-reader-flows.md)"}, {"id": "test-suite", "type": "Component", "title": "Test Suite", "description": "Unit and widget tests under test/ covering core models, SQLite/stores, downloads, audio, and localization.", "tags": ["testing", "unit-tests", "widget-tests"], "group": "(root)", "sz": 28, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T10:24:00Z"}, "verified": [], "sources": [], "body": "# Overview\n\nAutomated tests live under `test/` and run via `flutter test`.\n\n# Test Files\n\n| File | Coverage |\n| --- | --- |\n| `test/core/quran_core_test.dart` | Core domain models (`SuraAyah`, Mushaf metadata) and page/sura calculations. |\n| `test/data/database_and_stores_test.dart` | SQLite database queries and `ChangeNotifier` store state transitions. |\n| `test/data/download_and_storage_test.dart` | `QuranDownloadManager` and `QuranFileManager` path/archive handling. |\n| `test/state/audio_controller_test.dart` | `AudioController` playback state and `AudioPlayerAdapter` interactions. |\n| `test/ui/app_localization_and_rtl_test.dart` | English/Arabic localization and RTL widget rendering. |\n\n# Related Concepts\n\n- [Windows E2E Verification](/windows-e2e-verification.md)\n- [Application Architecture](/architecture.md)"}, {"id": "windows-e2e-verification", "type": "Workflow", "title": "Windows E2E Verification", "description": "End-to-end verification of the Quran Windows desktop app using Flutter Driver and seeded data.", "tags": ["testing", "e2e", "windows", "flutter-driver"], "group": "(root)", "sz": 26, "status": "stable", "state": "", "superseded_by": "", "superseded_cid": null, "stale_after": "", "stale_at": "", "tier": "unverified", "generated": {"by": "antigravity/1.0", "at": "2026-12-12T10:23:00Z"}, "verified": [], "sources": [], "body": "# Overview\n\nThe repository includes a dedicated Windows desktop end-to-end verification skill at `.agents/skills/verify-quran/SKILL.md`.\n\n# Workflow\n\n1. Launch an isolated Windows desktop instance with seeded Mushaf and SQLite data.\n2. Drive UI flows (navigation, search, bookmarks, reader, Arabic RTL rendering) through `flutter_driver`.\n3. Capture screenshots and SQLite DB evidence, then clean up the isolated environment.\n\n# Related Concepts\n\n- [Application Architecture](/architecture.md)\n- [Audio and Reader Flows](/audio-reader-flows.md)"}], EDGES=[{"source": "architecture", "target": "audio-reader-flows"}, {"source": "architecture", "target": "data-sqlite-layer"}, {"source": "architecture", "target": "state-stores"}, {"source": "audio-reader-flows", "target": "architecture"}, {"source": "audio-reader-flows", "target": "data-sqlite-layer"}, {"source": "audio-reader-flows", "target": "state-stores"}, {"source": "core-models-metadata", "target": "architecture"}, {"source": "core-models-metadata", "target": "data-sqlite-layer"}, {"source": "data-sqlite-layer", "target": "architecture"}, {"source": "data-sqlite-layer", "target": "state-stores"}, {"source": "getting-started", "target": "architecture"}, {"source": "getting-started", "target": "data-sqlite-layer"}, {"source": "getting-started", "target": "state-stores"}, {"source": "getting-started", "target": "audio-reader-flows"}, {"source": "localization-theming", "target": "architecture"}, {"source": "localization-theming", "target": "state-stores"}, {"source": "mushaf-translation-settings-ui", "target": "architecture"}, {"source": "mushaf-translation-settings-ui", "target": "state-stores"}, {"source": "mushaf-translation-settings-ui", "target": "localization-theming"}, {"source": "search-bookmarks", "target": "data-sqlite-layer"}, {"source": "search-bookmarks", "target": "state-stores"}, {"source": "search-bookmarks", "target": "audio-reader-flows"}, {"source": "state-stores", "target": "architecture"}, {"source": "state-stores", "target": "data-sqlite-layer"}, {"source": "state-stores", "target": "audio-reader-flows"}, {"source": "test-suite", "target": "windows-e2e-verification"}, {"source": "test-suite", "target": "architecture"}, {"source": "windows-e2e-verification", "target": "architecture"}, {"source": "windows-e2e-verification", "target": "audio-reader-flows"}];
+const PALETTE=["#6E56CF","#D97757","#22C55E","#3B82F6","#EAB308","#EC4899","#14B8A6","#F97316","#A855F7","#0EA5E9","#84CC16","#EF4444","#64748B"];
+const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const outL={}, inL={};
+NODES.forEach(n=>{outL[n.id]=[];inL[n.id]=[];});
+EDGES.forEach(e=>{outL[e.source].push(e.target);inL[e.target].push(e.source);});
+const types=[...new Set(NODES.map(n=>n.type))].sort();
+const color=Object.fromEntries(types.map((t,i)=>[t,PALETTE[i%PALETTE.length]]));
+const off=new Set();
+const cy=cytoscape({container:document.getElementById('cy'),minZoom:.2,maxZoom:1.6,wheelSensitivity:.2,
+ elements:[...NODES.map(n=>({data:{...n,c:color[n.type]}})),...EDGES.map(e=>({data:e}))],
+ style:[
+  {selector:'node',style:{'background-color':'data(c)','label':'data(title)','color':'#e6e8ee',
+   'font-size':10,'text-wrap':'wrap','text-max-width':120,'text-valign':'bottom','text-margin-y':4,
+   'text-outline-width':2,'text-outline-color':'#0e0f13','min-zoomed-font-size':6,
+   'width':'data(sz)','height':'data(sz)'}},
+  {selector:'edge',style:{'width':1.2,'line-color':'#3a4150','target-arrow-color':'#3a4150',
+   'target-arrow-shape':'triangle','arrow-scale':.8,'curve-style':'bezier','opacity':.7}},
+  {selector:'.dim',style:{'opacity':.10}},{selector:'.hl',style:{'border-width':3,'border-color':'#fff'}}
+ ],
+ layout:{name:'cose',animate:false,nodeRepulsion:9000,idealEdgeLength:90,padding:40}});
+const side=document.getElementById('side');
+const app=document.getElementById('app'),split=document.getElementById('split'),SIDE_KEY='okf-viz-side-w';
+let sideW=null,dragFrom=null,relayoutT;
+function setSideW(w){sideW=w==null?null:Math.round(Math.max(240,Math.min(w,innerWidth-240)));
+ if(sideW==null)app.style.removeProperty('--side-w');else app.style.setProperty('--side-w',sideW+'px');cy.resize();}
+function relayout(){clearTimeout(relayoutT);relayoutT=setTimeout(()=>
+ cy.layout({name:curLayout,animate:true,padding:40,nodeRepulsion:9000,idealEdgeLength:90}).run(),150);}
+try{const w=+localStorage.getItem(SIDE_KEY);if(w){setSideW(w);relayout();}}catch(e){}
+split.onpointerdown=e=>{e.preventDefault();split.setPointerCapture(e.pointerId);split.classList.add('drag');dragFrom=sideW;};
+split.onpointermove=e=>{if(split.hasPointerCapture(e.pointerId))setSideW(innerWidth-e.clientX-3);};
+split.onpointerup=split.onpointercancel=()=>{split.classList.remove('drag');
+ if(sideW!==dragFrom)relayout();
+ try{if(sideW!=null)localStorage.setItem(SIDE_KEY,sideW);}catch(e){}};
+split.ondblclick=()=>{setSideW(null);relayout();try{localStorage.removeItem(SIDE_KEY);}catch(e){}};
+addEventListener('resize',()=>{if(sideW!=null)setSideW(sideW);else cy.resize();relayout();});
+const esc=s=>(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function relList(title,arr){if(!arr.length)return'';
+ return `<div class="rel"><h4>${title}</h4>${arr.map(id=>`<a data-go="${esc(id)}">${esc((byId[id]||{}).title||id)}</a>`).join('')}</div>`;}
+// §5.3: the tier is derived in Python at build time (current events only).
+// §5.5: staleness is decided here, at view time, against the UTC instant Python
+// normalized: a page opened long after it was rendered must not show a frozen
+// "fresh". Advisory signals, not access control.
+const TIER_CLS={'unverified':'t-unverified','machine-confirmed':'t-machine','human-reviewed':'t-human'};
+const staleOf=n=>!n.stale_at?'':n.stale_at==='malformed'?'malformed':Date.now()>=Date.parse(n.stale_at)?'stale':'fresh';
+function badges(n){const out=[`<span class="badge ${TIER_CLS[n.tier]||'t-unverified'}">${esc(n.tier)}</span>`],st=staleOf(n);
+ if(st==='stale')out.push(`<span class="badge b-stale">stale since ${esc(n.stale_after)}</span>`);
+ if(st==='malformed')out.push(`<span class="badge b-stale">stale_after malformed: ${esc(n.stale_after)}</span>`);
+ if(n.state==='deprecated')out.push('<span class="badge b-deprecated">deprecated</span>');
+ if(n.state==='unknown')out.push(`<span class="badge b-unknown">status: ${esc(n.status)}</span>`);
+ return `<div class="badges">${out.join('')}</div>`;}
+// OKF v0.3 trust (§5.2) + lifecycle (§5.4/§5.5). A v0.1 `timestamp` arrives here
+// as generated.at with an empty `by`, so legacy bundles still show a date. An event
+// older than generated.at stays listed as history, never counted in the tier (§5.3).
+function metaBlock(n){const g=n.generated||{},rows=[];
+ if(n.status)rows.push(`<div>status <b>${esc(n.status)}</b></div>`);
+ if(g.at||g.by)rows.push(`<div>generated${g.at?` <b>${esc(g.at)}</b>`:''}${g.by?` by ${esc(g.by)}`:''}</div>`);
+ (n.verified||[]).forEach(v=>rows.push(`<div>verified${v.at?` <b>${esc(v.at)}</b>`:''}${v.by?` by ${esc(v.by)}`:''}${v.current?'':' <span class="sig">(verified before the last change)</span>'}</div>`));
+ if(n.stale_after)rows.push(`<div>stale after <b>${esc(n.stale_after)}</b></div>`);
+ return rows.length?`<div class="meta">${rows.join('')}</div>`:'';}
+// Provenance (§5.1). A source may be another concept (graph link), an external
+// URL, or a scope descriptor that is not followable at all.
+function srcList(n){const s=n.sources||[];if(!s.length)return'';
+ return `<div class="rel"><h4>Sources</h4>${s.map(x=>{
+  const used=x.usage_count!=null?`used ${x.usage_count}×${x.usage_window?` (${x.usage_window})`:''}`:'';
+  const sig=[x.author,used,x.last_modified].filter(Boolean).join(' · ');
+  const label=esc(x.title||x.resource)+(sig?` <span class="sig">(${esc(sig)})</span>`:'');
+  if(x.cid&&byId[x.cid])return `<a data-go="${esc(x.cid)}">${label}</a>`;
+  if(/^https?:\/\//i.test(x.resource))return `<a href="${esc(x.resource)}" target="_blank" rel="noopener">${label}</a>`;
+  return `<span class="empty">${label}</span>`;}).join('')}</div>`;}
+// Resolve an in-body markdown link href to a concept id, mirroring resolve() (§6):
+// strip #fragment, percent-decode, a URI scheme is external, a leading / starts at
+// the bundle root, anything else at the current concept's dir. Null when it is not
+// a concept (or leaves the root).
+function resolveHref(cid,href){let t=(href||'').split('#')[0];
+ try{t=decodeURIComponent(t);}catch(e){return null;}
+ if(/^[a-z][a-z0-9+.-]*:/i.test(t)||!t.endsWith('.md'))return null;
+ const base=t[0]==='/'?[]:cid.split('/').slice(0,-1);
+ for(const seg of t.slice(0,-3).split('/')){if(seg===''||seg==='.')continue;
+  if(seg==='..'){if(!base.length)return null;base.pop();}else base.push(seg);}
+ const tgt=base.join('/');
+ return byId[tgt]?tgt:null;}
+// §5.4 — a clickable link when the replacement resolves to a concept, else the raw
+// value so a dangling pointer is still visible.
+function supersededBy(n){if(!n.superseded_by)return'';
+ return n.superseded_cid?relList('Superseded by',[n.superseded_cid])
+  :`<div class="rel"><h4>Superseded by</h4><span class="empty">${esc(n.superseded_by)}</span></div>`;}
+function show(id){const n=byId[id];if(!n)return;const c=color[n.type];
+ side.innerHTML=`<span class="type" style="background:${c}">${esc(n.type)}</span>
+ <h2>${esc(n.title)}</h2><div class="desc">${esc(n.description)||'<span class=empty>no description</span>'}</div>
+ <div class="tags">${(n.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+ ${badges(n)}${metaBlock(n)}${supersededBy(n)}${srcList(n)}${relList('Links to',outL[id])}${relList('Cited by',inL[id])}
+ <div class="body">${n.body?DOMPurify.sanitize(marked.parse(n.body)):'<span class=empty>empty body</span>'}</div>`;
+ side.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>select(a.getAttribute('data-go')));
+ side.querySelectorAll('.body a[href]').forEach(a=>{const tgt=resolveHref(id,a.getAttribute('href'));
+  if(tgt)a.onclick=e=>{e.preventDefault();select(tgt);};});}
+function select(id){const ele=cy.getElementById(id);if(!ele.length)return;show(id);
+ cy.elements().removeClass('hl').addClass('dim');const nb=ele.closedNeighborhood();nb.removeClass('dim');ele.addClass('hl');
+ cy.animate({center:{eles:ele},duration:250});
+ try{if(decodeURIComponent((location.hash||'').slice(1))!==id)location.hash=encodeURIComponent(id);}catch(e){}}
+cy.on('tap','node',e=>select(e.target.id()));
+cy.on('tap',e=>{if(e.target===cy)cy.elements().removeClass('dim hl');});
+function applyFilter(){const q=document.getElementById('search').value.toLowerCase();const ty=document.getElementById('type').value;
+ cy.batch(()=>cy.nodes().forEach(n=>{const d=n.data();
+  const m=(!q||(d.title+' '+d.type+' '+d.description+' '+(d.tags||[]).join(' ')).toLowerCase().includes(q))
+        &&(!ty||d.type===ty)&&!off.has(d.type);
+  n.style('display',m?'element':'none');}));}
+let debounce;
+document.getElementById('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(applyFilter,150);};
+document.getElementById('type').oninput=applyFilter;
+const tysel=document.getElementById('type');types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;tysel.appendChild(o);});
+let curLayout='cose';
+document.getElementById('layout').onchange=e=>{const v=e.target.value;
+ if(v==='cose'&&NODES.length>1000&&!confirm(`force layout on ${NODES.length} concepts can freeze this tab — run anyway?`)){e.target.value=curLayout;return;}
+ curLayout=v;cy.layout({name:v,animate:true,padding:40,nodeRepulsion:9000,idealEdgeLength:90}).run();};
+document.getElementById('legend').innerHTML=types.map(t=>`<span class="chip" data-t="${esc(t)}"><span class="dot" style="background:${color[t]}"></span>${esc(t)} (${NODES.filter(n=>n.type===t).length})</span>`).join('');
+document.querySelectorAll('#legend .chip').forEach(ch=>ch.onclick=()=>{const t=ch.getAttribute('data-t');
+ if(off.has(t)){off.delete(t);ch.classList.remove('off');}else{off.add(t);ch.classList.add('off');}applyFilter();});
+document.getElementById('layout').value='cose';
+const Q=new URLSearchParams(location.search),QL=Q.get('layout'),QS=Q.get('select');
+if(QL&&[...document.querySelectorAll('#layout option')].some(o=>o.value===QL)){document.getElementById('layout').value=QL;curLayout=QL;cy.layout({name:QL,animate:false,padding:40,nodeRepulsion:9000,idealEdgeLength:90}).run();}
+function fromHash(){try{const h=decodeURIComponent((location.hash||'').slice(1));if(h&&byId[h])select(h);}catch(e){}}
+addEventListener('hashchange',fromHash);
+if(QS&&byId[QS])select(QS);else fromHash();
+</script></body></html>

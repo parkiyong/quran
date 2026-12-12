@@ -50,7 +50,7 @@ flutter test
 
 ## Documentation
 
-Architecture, data/SQLite layer, state stores, and audio/reader flows are documented in the [OKF Knowledge Bundle](.okf/index.md).
+Architecture, data/SQLite layer, state stores, and audio/reader flows are documented in the [OKF Knowledge Bundle](.okf/index.md) ([interactive graph](.okf/viz.html)).
 
 ## License
 
