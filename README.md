@@ -48,6 +48,10 @@ flutter analyze
 flutter test
 ```
 
+## Documentation
+
+Architecture, data/SQLite layer, state stores, and audio/reader flows are documented in the [OKF Knowledge Bundle](.okf/index.md).
+
 ## License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
