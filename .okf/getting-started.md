@@ -8,7 +8,7 @@ tags:
 status: stable
 generated:
   by: antigravity/1.0
-  at: "2026-12-12T11:10:00Z"
+  at: "2026-12-12T19:13:22+08:00"
 ---
 
 # Key Entrypoints
@@ -47,3 +47,4 @@ Two shapes were evaluated before writing code:
 
 - **Built-in Kotlin (AGP 9.3.1 / Gradle 9.5.0):** `android/gradle.properties` enables AGP's built-in Kotlin and new DSL by default (`android.newDsl=false` and `android.builtInKotlin=false` removed) and sets `kotlin.incremental=false` to avoid cross-drive (`C:`/`D:`) Kotlin incremental cache errors on Windows.
 - **Plugin compatibility:** `share_plus` is on `^13.3.1` for built-in Kotlin support; `android/settings.gradle.kts` retains `id("org.jetbrains.kotlin.android") version "2.4.20" apply false` for plugins that still apply KGP.
+- **Permissions (`android/app/src/main/AndroidManifest.xml`):** Declares `android.permission.INTERNET` so release builds can download Mushaf bundles, translations, and audio recitations (app-private storage via `path_provider` requires no external storage permissions).
