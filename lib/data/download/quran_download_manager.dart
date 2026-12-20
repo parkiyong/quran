@@ -7,13 +7,7 @@ import '../../core/data/page_provider.dart';
 import '../../core/models/quran_models.dart';
 import '../storage/quran_file_manager.dart';
 
-enum DownloadPhase {
-  idle,
-  downloading,
-  extracting,
-  completed,
-  error,
-}
+enum DownloadPhase { idle, downloading, extracting, completed, error }
 
 class DownloadProgressState {
   const DownloadProgressState({
@@ -64,10 +58,7 @@ class DownloadProgressState {
 }
 
 class QuranDownloadManager {
-  QuranDownloadManager({
-    required this._httpClient,
-    required this._fileManager,
-  });
+  QuranDownloadManager({required this._httpClient, required this._fileManager});
 
   final http.Client _httpClient;
   final QuranFileManager _fileManager;
@@ -113,7 +104,9 @@ class QuranDownloadManager {
       final response = await _httpClient.send(request);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         await response.stream.drain<void>();
-        throw HttpException('HTTP ${response.statusCode} when downloading $url');
+        throw HttpException(
+          'HTTP ${response.statusCode} when downloading $url',
+        );
       }
 
       final total = response.contentLength ?? -1;
@@ -190,7 +183,10 @@ class QuranDownloadManager {
     }
   }
 
-  Future<String> downloadSinglePageIfMissing(PageProvider provider, int page) async {
+  Future<String> downloadSinglePageIfMissing(
+    PageProvider provider,
+    int page,
+  ) async {
     final path = _fileManager.resolvePageImagePath(provider, page);
     if (!_fileManager.hasPageImage(provider, page)) {
       await downloadFile(provider.pageImageUrl(page), path);
@@ -207,8 +203,11 @@ class QuranDownloadManager {
       final needAyahInfo = !_fileManager.hasAyahInfoDatabase(provider);
       final needArabicDb = !_fileManager.hasArabicDatabase(provider);
 
-      final count =
-          [needImages, needAyahInfo, needArabicDb].where((e) => e).length;
+      final count = [
+        needImages,
+        needAyahInfo,
+        needArabicDb,
+      ].where((e) => e).length;
       final totalSteps = count < 1 ? 1 : count;
       var currentStep = 0;
 
@@ -216,7 +215,8 @@ class QuranDownloadManager {
         currentStep++;
         var state = DownloadProgressState(
           phase: DownloadPhase.downloading,
-          stageTitle: 'Downloading ${provider.mushafType.defaultTitle} Page Images...',
+          stageTitle:
+              'Downloading ${provider.mushafType.defaultTitle} Page Images...',
           stepIndex: currentStep,
           totalSteps: totalSteps,
         );
@@ -231,7 +231,8 @@ class QuranDownloadManager {
           onExtracting: () {
             state = state.copyWith(
               phase: DownloadPhase.extracting,
-              stageTitle: 'Extracting ${provider.mushafType.defaultTitle} Pages...',
+              stageTitle:
+                  'Extracting ${provider.mushafType.defaultTitle} Pages...',
             );
             onStateChanged(state);
           },
@@ -294,8 +295,9 @@ class QuranDownloadManager {
           const fallbackUrl =
               'https://android.quran.com/data/databases/quran.ar.uthmani.v2.db.zip';
           await downloadAndExtractZip(fallbackUrl, _fileManager.databasesDir);
-          final extracted =
-              File(p.join(_fileManager.databasesDir, 'quran.ar.uthmani.v2.db'));
+          final extracted = File(
+            p.join(_fileManager.databasesDir, 'quran.ar.uthmani.v2.db'),
+          );
           final expected = File(_fileManager.getArabicDatabasePath(provider));
           if (extracted.existsSync() && !expected.existsSync()) {
             extracted.copySync(expected.path);
@@ -349,7 +351,7 @@ class QuranDownloadManager {
   Future<bool> downloadQariTimingDatabase(Qari qari) async {
     final dbBase = qari.db;
     if (dbBase == null || dbBase.isEmpty) return false;
-    final zipUrl = 'https://android.quran.com/data/databases/audio/$dbBase.db.zip';
+    final zipUrl = 'https://android.quran.com/data/databases/audio/$dbBase.zip';
     try {
       await downloadAndExtractZip(zipUrl, _fileManager.audioDatabasesDir);
       return true;
@@ -359,9 +361,13 @@ class QuranDownloadManager {
   }
 
   Future<bool> downloadGaplessSuraAudio(Qari qari, int sura) async {
-    final suraPadded = sura.toString().padLeft(3, '0');
-    final url = '${qari.url}$suraPadded.mp3';
     final dest = _fileManager.getGaplessSuraAudioPath(qari.path, sura);
-    return downloadFileSafe(url, dest);
+    return downloadFileSafe(qari.gaplessSuraUrl(sura), dest);
+  }
+
+  Future<bool> downloadGappedAyahAudio(Qari qari, int sura, int ayah) async {
+    final dest = _fileManager.getGappedAyahAudioPath(qari.path, sura, ayah);
+    if (_fileManager.fileExists(dest)) return true;
+    return downloadFileSafe(qari.gappedAyahUrl(sura, ayah), dest);
   }
 }

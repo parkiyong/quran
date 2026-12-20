@@ -11,13 +11,7 @@ import '../data/download/quran_download_manager.dart';
 import '../data/storage/quran_file_manager.dart';
 import 'settings_store.dart';
 
-enum PlaybackPhase {
-  idle,
-  loading,
-  playing,
-  paused,
-  error,
-}
+enum PlaybackPhase { idle, loading, playing, paused, error }
 
 class AudioPlaybackState {
   const AudioPlaybackState({
@@ -162,7 +156,8 @@ class AudioController extends ChangeNotifier {
     if (wasPlaying && currentVerse != null) {
       await playFrom(
         currentVerse,
-        end: currentEnd ??
+        end:
+            currentEnd ??
             SuraAyah(
               currentVerse.sura,
               _activeQuranInfo.getNumberOfAyahs(currentVerse.sura),
@@ -181,7 +176,9 @@ class AudioController extends ChangeNotifier {
 
   Future<void> cyclePlaybackSpeed() {
     const speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
-    final idx = speeds.indexWhere((s) => (s - _state.playbackSpeed).abs() < 0.05);
+    final idx = speeds.indexWhere(
+      (s) => (s - _state.playbackSpeed).abs() < 0.05,
+    );
     final next = speeds[(idx + 1) % speeds.length];
     return setPlaybackSpeed(next);
   }
@@ -220,7 +217,8 @@ class AudioController extends ChangeNotifier {
 
   Future<void> playFrom(SuraAyah start, {SuraAyah? end}) async {
     final gen = ++_playbackGen;
-    final targetEnd = end ??
+    final targetEnd =
+        end ??
         SuraAyah(start.sura, _activeQuranInfo.getNumberOfAyahs(start.sura));
     _remainingVerseRepeats = _state.verseRepeatCount;
     _remainingRangeRepeats = _state.rangeRepeatCount;
@@ -327,9 +325,9 @@ class AudioController extends ChangeNotifier {
           statusMessage: 'Downloading timing DB for ${qari.name}...',
         ),
       );
-      final ok = await _downloadManager.downloadQariTimingDatabase(qari);
+      final ok = await _ensureGaplessTimingDb(qari);
       if (_disposed || gen != _playbackGen) return;
-      if (!ok && !_fileManager.fileExists(dbPath)) {
+      if (!ok) {
         _emit(
           _state.copyWith(
             phase: PlaybackPhase.error,
@@ -366,10 +364,13 @@ class AudioController extends ChangeNotifier {
       return;
     }
 
-    final localMp3 = _fileManager.getGaplessSuraAudioPath(qari.path, verse.sura);
+    final localMp3 = _fileManager.getGaplessSuraAudioPath(
+      qari.path,
+      verse.sura,
+    );
     final source = _fileManager.fileExists(localMp3)
         ? localMp3
-        : '${qari.url}${verse.sura.toString().padLeft(3, '0')}.mp3';
+        : qari.gaplessSuraUrl(verse.sura);
 
     _activeSurahInPlayer = verse.sura;
     await _player.play(
@@ -399,8 +400,13 @@ class AudioController extends ChangeNotifier {
     final timingDb = _getTimingDb(
       _fileManager.getGaplessTimingDbPath(qari.db ?? qari.path),
     );
-    _trackerTimer = Timer.periodic(const Duration(milliseconds: 120), (_) async {
-      if (_isTicking || _disposed || gen != _playbackGen || !_player.isPlaying) {
+    _trackerTimer = Timer.periodic(const Duration(milliseconds: 120), (
+      _,
+    ) async {
+      if (_isTicking ||
+          _disposed ||
+          gen != _playbackGen ||
+          !_player.isPlaying) {
         return;
       }
       _isTicking = true;
@@ -419,8 +425,10 @@ class AudioController extends ChangeNotifier {
             detectedAyah > 0) {
           if (_remainingVerseRepeats != 0) {
             if (_remainingVerseRepeats > 0) _remainingVerseRepeats--;
-            final repeatSeek =
-                timingDb.findStartTimeMsForAyah(timings, current.ayah);
+            final repeatSeek = timingDb.findStartTimeMsForAyah(
+              timings,
+              current.ayah,
+            );
             await _player.seekTo(repeatSeek);
             return;
           }
@@ -463,7 +471,7 @@ class AudioController extends ChangeNotifier {
     );
     final source = _fileManager.fileExists(localFile)
         ? localFile
-        : '${qari.url}${verse.sura.toString().padLeft(3, '0')}${verse.ayah.toString().padLeft(3, '0')}.mp3';
+        : qari.gappedAyahUrl(verse.sura, verse.ayah);
 
     await _player.play(
       fileOrUrl: source,
@@ -477,8 +485,13 @@ class AudioController extends ChangeNotifier {
     if (_disposed || gen != _playbackGen) return;
     if (_state.phase != PlaybackPhase.error) {
       _emit(_state.copyWith(phase: PlaybackPhase.playing, statusMessage: null));
-      _trackerTimer = Timer.periodic(const Duration(milliseconds: 150), (_) async {
-        if (_isTicking || _disposed || gen != _playbackGen || !_player.isPlaying) {
+      _trackerTimer = Timer.periodic(const Duration(milliseconds: 150), (
+        _,
+      ) async {
+        if (_isTicking ||
+            _disposed ||
+            gen != _playbackGen ||
+            !_player.isPlaying) {
           return;
         }
         _isTicking = true;
@@ -545,7 +558,12 @@ class AudioController extends ChangeNotifier {
       }
     } catch (e) {
       if (!_disposed && gen == _playbackGen) {
-        _emit(_state.copyWith(phase: PlaybackPhase.error, statusMessage: e.toString()));
+        _emit(
+          _state.copyWith(
+            phase: PlaybackPhase.error,
+            statusMessage: e.toString(),
+          ),
+        );
       }
     }
   }
@@ -578,13 +596,23 @@ class AudioController extends ChangeNotifier {
         );
   }
 
+  Future<bool> _ensureGaplessTimingDb(Qari qari) async {
+    final dbName = qari.db ?? qari.path;
+    final dbPath = _fileManager.getGaplessTimingDbPath(dbName);
+    if (_fileManager.fileExists(dbPath)) return true;
+    final ok = await _downloadManager.downloadQariTimingDatabase(qari);
+    return ok || _fileManager.fileExists(dbPath);
+  }
+
   Future<bool> downloadSuraAudio(
     Qari qari,
     int sura, {
     void Function(double progress)? onProgress,
   }) async {
     if (qari.isGapless) {
-      await _downloadManager.downloadQariTimingDatabase(qari);
+      if (!await _ensureGaplessTimingDb(qari)) {
+        return false;
+      }
       onProgress?.call(0.2);
       final ok = await _downloadManager.downloadGaplessSuraAudio(qari, sura);
       onProgress?.call(1.0);
@@ -594,16 +622,12 @@ class AudioController extends ChangeNotifier {
     final totalAyahs = _activeQuranInfo.getNumberOfAyahs(sura);
     var allOk = true;
     for (var ayah = 1; ayah <= totalAyahs; ayah++) {
-      final dest = _fileManager.getGappedAyahAudioPath(qari.path, sura, ayah);
-      if (!_fileManager.fileExists(dest)) {
-        final sPad = sura.toString().padLeft(3, '0');
-        final aPad = ayah.toString().padLeft(3, '0');
-        final ok = await _downloadManager.downloadFileSafe(
-          '${qari.url}$sPad$aPad.mp3',
-          dest,
-        );
-        if (!ok) allOk = false;
-      }
+      final ok = await _downloadManager.downloadGappedAyahAudio(
+        qari,
+        sura,
+        ayah,
+      );
+      if (!ok) allOk = false;
       onProgress?.call(ayah / totalAyahs);
     }
     return allOk;
