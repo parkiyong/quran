@@ -361,9 +361,13 @@ class QuranDownloadManager {
   }
 
   Future<bool> downloadGaplessSuraAudio(Qari qari, int sura) async {
-    final suraPadded = sura.toString().padLeft(3, '0');
-    final url = '${qari.url}$suraPadded.mp3';
     final dest = _fileManager.getGaplessSuraAudioPath(qari.path, sura);
-    return downloadFileSafe(url, dest);
+    return downloadFileSafe(qari.gaplessSuraUrl(sura), dest);
+  }
+
+  Future<bool> downloadGappedAyahAudio(Qari qari, int sura, int ayah) async {
+    final dest = _fileManager.getGappedAyahAudioPath(qari.path, sura, ayah);
+    if (_fileManager.fileExists(dest)) return true;
+    return downloadFileSafe(qari.gappedAyahUrl(sura, ayah), dest);
   }
 }

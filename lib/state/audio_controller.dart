@@ -325,9 +325,9 @@ class AudioController extends ChangeNotifier {
           statusMessage: 'Downloading timing DB for ${qari.name}...',
         ),
       );
-      final ok = await _downloadManager.downloadQariTimingDatabase(qari);
+      final ok = await _ensureGaplessTimingDb(qari);
       if (_disposed || gen != _playbackGen) return;
-      if (!ok && !_fileManager.fileExists(dbPath)) {
+      if (!ok) {
         _emit(
           _state.copyWith(
             phase: PlaybackPhase.error,
@@ -370,7 +370,7 @@ class AudioController extends ChangeNotifier {
     );
     final source = _fileManager.fileExists(localMp3)
         ? localMp3
-        : '${qari.url}${verse.sura.toString().padLeft(3, '0')}.mp3';
+        : qari.gaplessSuraUrl(verse.sura);
 
     _activeSurahInPlayer = verse.sura;
     await _player.play(
@@ -471,7 +471,7 @@ class AudioController extends ChangeNotifier {
     );
     final source = _fileManager.fileExists(localFile)
         ? localFile
-        : '${qari.url}${verse.sura.toString().padLeft(3, '0')}${verse.ayah.toString().padLeft(3, '0')}.mp3';
+        : qari.gappedAyahUrl(verse.sura, verse.ayah);
 
     await _player.play(
       fileOrUrl: source,
@@ -596,19 +596,22 @@ class AudioController extends ChangeNotifier {
         );
   }
 
+  Future<bool> _ensureGaplessTimingDb(Qari qari) async {
+    final dbName = qari.db ?? qari.path;
+    final dbPath = _fileManager.getGaplessTimingDbPath(dbName);
+    if (_fileManager.fileExists(dbPath)) return true;
+    final ok = await _downloadManager.downloadQariTimingDatabase(qari);
+    return ok || _fileManager.fileExists(dbPath);
+  }
+
   Future<bool> downloadSuraAudio(
     Qari qari,
     int sura, {
     void Function(double progress)? onProgress,
   }) async {
     if (qari.isGapless) {
-      final dbName = qari.db ?? qari.path;
-      final dbPath = _fileManager.getGaplessTimingDbPath(dbName);
-      if (!_fileManager.fileExists(dbPath)) {
-        final dbOk = await _downloadManager.downloadQariTimingDatabase(qari);
-        if (!dbOk && !_fileManager.fileExists(dbPath)) {
-          return false;
-        }
+      if (!await _ensureGaplessTimingDb(qari)) {
+        return false;
       }
       onProgress?.call(0.2);
       final ok = await _downloadManager.downloadGaplessSuraAudio(qari, sura);
@@ -619,16 +622,12 @@ class AudioController extends ChangeNotifier {
     final totalAyahs = _activeQuranInfo.getNumberOfAyahs(sura);
     var allOk = true;
     for (var ayah = 1; ayah <= totalAyahs; ayah++) {
-      final dest = _fileManager.getGappedAyahAudioPath(qari.path, sura, ayah);
-      if (!_fileManager.fileExists(dest)) {
-        final sPad = sura.toString().padLeft(3, '0');
-        final aPad = ayah.toString().padLeft(3, '0');
-        final ok = await _downloadManager.downloadFileSafe(
-          '${qari.url}$sPad$aPad.mp3',
-          dest,
-        );
-        if (!ok) allOk = false;
-      }
+      final ok = await _downloadManager.downloadGappedAyahAudio(
+        qari,
+        sura,
+        ayah,
+      );
+      if (!ok) allOk = false;
       onProgress?.call(ayah / totalAyahs);
     }
     return allOk;

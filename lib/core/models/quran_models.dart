@@ -285,8 +285,11 @@ class AyahBounds {
   final int position;
   final AyahRect bounds;
 
-  AyahBounds engulf(AyahBounds other) =>
-      AyahBounds(line: line, position: position, bounds: bounds.union(other.bounds));
+  AyahBounds engulf(AyahBounds other) => AyahBounds(
+    line: line,
+    position: position,
+    bounds: bounds.union(other.bounds),
+  );
 
   AyahBounds withBounds(AyahRect newBounds) =>
       AyahBounds(line: line, position: position, bounds: newBounds);
@@ -481,6 +484,12 @@ class Qari {
     if (value == null || value.isEmpty) return null;
     return value.endsWith('.db') ? value : '$value.db';
   }
+
+  String gaplessSuraUrl(int sura) =>
+      '$url${sura.toString().padLeft(3, '0')}.mp3';
+
+  String gappedAyahUrl(int sura, int ayah) =>
+      '$url${sura.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
 }
 
 class Translation {
@@ -642,41 +651,50 @@ class QuranAppSettings {
     }
 
     return QuranAppSettings(
-      mushafType: MushafType.fromId((json['mushafType'] as String?) ?? 'madani'),
+      mushafType: MushafType.fromId(
+        (json['mushafType'] as String?) ?? 'madani',
+      ),
       pageAppearance: PageAppearance.fromId(
         (json['pageAppearance'] as String?) ?? 'cream',
       ),
       nightModeTextBrightness:
-          ((json['nightModeTextBrightness'] as num?)?.toInt() ?? 255)
-              .clamp(50, 255),
+          ((json['nightModeTextBrightness'] as num?)?.toInt() ?? 255).clamp(
+            50,
+            255,
+          ),
       nightModeBackgroundBrightness:
-          ((json['nightModeBackgroundBrightness'] as num?)?.toInt() ?? 0)
-              .clamp(0, 150),
+          ((json['nightModeBackgroundBrightness'] as num?)?.toInt() ?? 0).clamp(
+            0,
+            150,
+          ),
       readerViewMode: ReaderViewMode.fromId(
         (json['readerViewMode'] as String?) ?? 'mushaf_page',
       ),
       isDualPageEnabled: (json['isDualPageEnabled'] as bool?) ?? false,
       showPageInfoOverlay: (json['showPageInfoOverlay'] as bool?) ?? true,
       showSidelines: (json['showSidelines'] as bool?) ?? false,
-      arabicFontSize:
-          ((json['arabicFontSize'] as num?)?.toDouble() ?? 26.0).clamp(18, 48),
+      arabicFontSize: ((json['arabicFontSize'] as num?)?.toDouble() ?? 26.0)
+          .clamp(18, 48),
       translationFontSize:
-          ((json['translationFontSize'] as num?)?.toDouble() ?? 15.0)
-              .clamp(12, 32),
+          ((json['translationFontSize'] as num?)?.toDouble() ?? 15.0).clamp(
+            12,
+            32,
+          ),
       showArabicInTranslation:
           (json['showArabicInTranslation'] as bool?) ?? true,
       activeTranslationFileNames: activeList,
       selectedQariId: (json['selectedQariId'] as num?)?.toInt() ?? 0,
       audioPlaybackSpeed:
-          ((json['audioPlaybackSpeed'] as num?)?.toDouble() ?? 1.0)
-              .clamp(0.5, 2.0),
+          ((json['audioPlaybackSpeed'] as num?)?.toDouble() ?? 1.0).clamp(
+            0.5,
+            2.0,
+          ),
       audioRepeatVerseCount:
           (json['audioRepeatVerseCount'] as num?)?.toInt() ?? 0,
       audioRepeatRangeCount:
           (json['audioRepeatRangeCount'] as num?)?.toInt() ?? 0,
       lastPageByMushaf: lastPages,
-      showSuraTranslatedName:
-          (json['showSuraTranslatedName'] as bool?) ?? true,
+      showSuraTranslatedName: (json['showSuraTranslatedName'] as bool?) ?? true,
       useArabicNames: (json['useArabicNames'] as bool?) ?? false,
       appLocaleCode: json['appLocaleCode'] as String?,
     );
@@ -704,27 +722,27 @@ class QuranAppSettings {
   final String? appLocaleCode;
 
   Map<String, dynamic> toJson() => {
-        'mushafType': mushafType.id,
-        'pageAppearance': pageAppearance.id,
-        'nightModeTextBrightness': nightModeTextBrightness,
-        'nightModeBackgroundBrightness': nightModeBackgroundBrightness,
-        'readerViewMode': readerViewMode.id,
-        'isDualPageEnabled': isDualPageEnabled,
-        'showPageInfoOverlay': showPageInfoOverlay,
-        'showSidelines': showSidelines,
-        'arabicFontSize': arabicFontSize,
-        'translationFontSize': translationFontSize,
-        'showArabicInTranslation': showArabicInTranslation,
-        'activeTranslationFileNames': activeTranslationFileNames,
-        'selectedQariId': selectedQariId,
-        'audioPlaybackSpeed': audioPlaybackSpeed,
-        'audioRepeatVerseCount': audioRepeatVerseCount,
-        'audioRepeatRangeCount': audioRepeatRangeCount,
-        'lastPageByMushaf': lastPageByMushaf,
-        'showSuraTranslatedName': showSuraTranslatedName,
-        'useArabicNames': useArabicNames,
-        'appLocaleCode': appLocaleCode,
-      };
+    'mushafType': mushafType.id,
+    'pageAppearance': pageAppearance.id,
+    'nightModeTextBrightness': nightModeTextBrightness,
+    'nightModeBackgroundBrightness': nightModeBackgroundBrightness,
+    'readerViewMode': readerViewMode.id,
+    'isDualPageEnabled': isDualPageEnabled,
+    'showPageInfoOverlay': showPageInfoOverlay,
+    'showSidelines': showSidelines,
+    'arabicFontSize': arabicFontSize,
+    'translationFontSize': translationFontSize,
+    'showArabicInTranslation': showArabicInTranslation,
+    'activeTranslationFileNames': activeTranslationFileNames,
+    'selectedQariId': selectedQariId,
+    'audioPlaybackSpeed': audioPlaybackSpeed,
+    'audioRepeatVerseCount': audioRepeatVerseCount,
+    'audioRepeatRangeCount': audioRepeatRangeCount,
+    'lastPageByMushaf': lastPageByMushaf,
+    'showSuraTranslatedName': showSuraTranslatedName,
+    'useArabicNames': useArabicNames,
+    'appLocaleCode': appLocaleCode,
+  };
 
   static const Object _unset = Object();
 
