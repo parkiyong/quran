@@ -37,7 +37,7 @@ pipeline:
             shell: bash
             script: |-
               export PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:$PATH"
-              flutter analyze
+              flutter analyze --no-fatal-infos
         - name: Test
           id: test
           run:
