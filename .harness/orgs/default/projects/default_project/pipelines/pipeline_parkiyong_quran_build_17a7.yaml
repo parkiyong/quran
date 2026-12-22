@@ -1,13 +1,14 @@
 pipeline:
   id: pipeline_parkiyong_quran_build_17a7
   name: pipeline_parkiyong_quran_build_17a7
+  description: Build the Flutter app for iOS on a macOS cloud runner.
   stages:
-    - name: Build and Test
-      id: build_and_test
+    - name: Build iOS
+      id: build_ios
       runtime: cloud
       platform:
-        os: linux
-        arch: amd64
+        os: macos
+        arch: arm64
       clone:
         enabled: true
       cache:
@@ -18,40 +19,24 @@ pipeline:
           run:
             shell: bash
             script: |-
-              sudo apt-get update -qq
-              sudo apt-get install -y -qq curl git unzip xz-utils zip
-              git clone --depth 1 --branch stable https://github.com/flutter/flutter.git /opt/flutter
-              export PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:$PATH"
+              git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$HOME/flutter"
+              export PATH="$HOME/flutter/bin:$HOME/flutter/bin/cache/dart-sdk/bin:$PATH"
               flutter --version
-              flutter precache
+              flutter precache --ios
         - name: Install Dependencies
           id: install_dependencies
           run:
             shell: bash
             script: |-
-              export PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:$PATH"
+              export PATH="$HOME/flutter/bin:$HOME/flutter/bin/cache/dart-sdk/bin:$PATH"
               flutter pub get
-        - name: Analyze
-          id: analyze
+        - name: Build iOS
+          id: build_ios_app
           run:
             shell: bash
             script: |-
-              export PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:$PATH"
-              flutter analyze --no-fatal-infos
-        - name: Test
-          id: test
-          run:
-            shell: bash
-            script: |-
-              export CI=true
-              export PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:$PATH"
-              mkdir -p .harness/reports
-              dart pub global activate junitreport
-              export PATH="$PATH:$HOME/.pub-cache/bin"
-              flutter test --machine | tojunit > .harness/reports/junit.xml
-            report:
-              type: junit
-              paths:
-                - .harness/reports/junit.xml
+              export PATH="$HOME/flutter/bin:$HOME/flutter/bin/cache/dart-sdk/bin:$PATH"
+              flutter build ios --release --no-codesign
   tags:
     onboarding: "true"
+    ai_generated: ""
