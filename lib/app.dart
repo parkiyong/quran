@@ -146,12 +146,18 @@ class _QuranAppState extends State<QuranApp> {
           final isReady =
               widget.deps.downloadStore.isMushafBundleReady(initialMushaf);
 
+          final themeMode = switch (settingsStore.settings.uiThemeMode) {
+            UiThemeMode.system => ThemeMode.system,
+            UiThemeMode.light => ThemeMode.light,
+            UiThemeMode.dark => ThemeMode.dark,
+          };
+
           return MaterialApp(
             navigatorKey: _navKey,
             debugShowCheckedModeBanner: false,
             theme: QuranTheme.light,
             darkTheme: QuranTheme.dark,
-            themeMode: ThemeMode.system,
+            themeMode: themeMode,
             locale: localeCode != null ? Locale(localeCode) : null,
             localizationsDelegates: const [
               AppLocalizations.delegate,

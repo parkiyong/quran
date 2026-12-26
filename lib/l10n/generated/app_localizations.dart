@@ -940,6 +940,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a page from {minPage} to {maxPage}'**
   String invalidPageRange(int minPage, int maxPage);
+
+  /// No description provided for @themeSwatchCream.
+  ///
+  /// In en, this message translates to:
+  /// **'Cream'**
+  String get themeSwatchCream;
+
+  /// No description provided for @themeSwatchWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get themeSwatchWhite;
+
+  /// No description provided for @themeSwatchSepia.
+  ///
+  /// In en, this message translates to:
+  /// **'Sepia'**
+  String get themeSwatchSepia;
+
+  /// No description provided for @themeSwatchMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get themeSwatchMint;
+
+  /// No description provided for @themeSwatchNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get themeSwatchNight;
+
+  /// No description provided for @lightUiLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Light UI'**
+  String get lightUiLabel;
+
+  /// No description provided for @darkUiLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark UI'**
+  String get darkUiLabel;
+
+  /// No description provided for @scriptSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Script Size'**
+  String get scriptSize;
+
+  /// No description provided for @playingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get playingNow;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @switchReadingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch reading mode'**
+  String get switchReadingMode;
+
+  /// No description provided for @pageBookmarkedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} bookmarked'**
+  String pageBookmarkedToast(int page);
+
+  /// No description provided for @bookmarkRemovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark removed'**
+  String get bookmarkRemovedToast;
+
+  /// No description provided for @decreaseFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease script size'**
+  String get decreaseFontSize;
+
+  /// No description provided for @increaseFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase script size'**
+  String get increaseFontSize;
+
+  /// No description provided for @surahNumberBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Surah {number}'**
+  String surahNumberBadge(int number);
 }
 
 class _AppLocalizationsDelegate

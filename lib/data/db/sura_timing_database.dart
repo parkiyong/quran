@@ -61,4 +61,18 @@ class SuraTimingDatabase {
     }
     return 0;
   }
+
+  int? findEndTimeMsForAyah(List<AyahTimingEntry> timings, int ayah) {
+    for (var i = 0; i < timings.length - 1; i++) {
+      final entry = timings[i];
+      if (entry.ayah == ayah) {
+        final next = timings[i + 1];
+        if (next.timeMs > entry.timeMs) {
+          return next.timeMs;
+        }
+        return null;
+      }
+    }
+    return null;
+  }
 }

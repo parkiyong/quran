@@ -67,6 +67,9 @@ class SettingsStore extends ChangeNotifier {
   void setPageAppearance(PageAppearance appearance) =>
       _update((s) => s.copyWith(pageAppearance: appearance));
 
+  void setUiThemeMode(UiThemeMode mode) =>
+      _update((s) => s.copyWith(uiThemeMode: mode));
+
   void setNightModeBrightness(int textBrightness, int bgBrightness) => _update(
         (s) => s.copyWith(
           nightModeTextBrightness: textBrightness.clamp(50, 255),

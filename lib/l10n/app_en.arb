@@ -263,5 +263,31 @@
       "minPage": { "type": "int" },
       "maxPage": { "type": "int" }
     }
+  },
+  "themeSwatchCream": "Cream",
+  "themeSwatchWhite": "White",
+  "themeSwatchSepia": "Sepia",
+  "themeSwatchMint": "Mint",
+  "themeSwatchNight": "Night",
+  "lightUiLabel": "Light UI",
+  "darkUiLabel": "Dark UI",
+  "scriptSize": "Script Size",
+  "playingNow": "Playing",
+  "back": "Back",
+  "switchReadingMode": "Switch reading mode",
+  "pageBookmarkedToast": "Page {page} bookmarked",
+  "@pageBookmarkedToast": {
+    "placeholders": {
+      "page": { "type": "int" }
+    }
+  },
+  "bookmarkRemovedToast": "Bookmark removed",
+  "decreaseFontSize": "Decrease script size",
+  "increaseFontSize": "Increase script size",
+  "surahNumberBadge": "Surah {number}",
+  "@surahNumberBadge": {
+    "placeholders": {
+      "number": { "type": "int" }
+    }
   }
 }

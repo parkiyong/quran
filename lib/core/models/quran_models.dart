@@ -171,6 +171,23 @@ enum PageAppearance {
   }
 }
 
+enum UiThemeMode {
+  system('system'),
+  light('light'),
+  dark('dark');
+
+  const UiThemeMode(this.id);
+
+  final String id;
+
+  static UiThemeMode fromId(String id) {
+    return UiThemeMode.values.firstWhere(
+      (e) => e.id == id,
+      orElse: () => UiThemeMode.system,
+    );
+  }
+}
+
 enum ReaderViewMode {
   mushafPage('mushaf_page'),
   translation('translation'),
@@ -610,6 +627,7 @@ class QuranAppSettings {
   const QuranAppSettings({
     this.mushafType = MushafType.madani,
     this.pageAppearance = PageAppearance.lightCream,
+    this.uiThemeMode = UiThemeMode.system,
     this.nightModeTextBrightness = 255,
     this.nightModeBackgroundBrightness = 0,
     this.readerViewMode = ReaderViewMode.mushafPage,
@@ -657,6 +675,9 @@ class QuranAppSettings {
       pageAppearance: PageAppearance.fromId(
         (json['pageAppearance'] as String?) ?? 'cream',
       ),
+      uiThemeMode: UiThemeMode.fromId(
+        (json['uiThemeMode'] as String?) ?? 'system',
+      ),
       nightModeTextBrightness:
           ((json['nightModeTextBrightness'] as num?)?.toInt() ?? 255).clamp(
             50,
@@ -702,6 +723,7 @@ class QuranAppSettings {
 
   final MushafType mushafType;
   final PageAppearance pageAppearance;
+  final UiThemeMode uiThemeMode;
   final int nightModeTextBrightness;
   final int nightModeBackgroundBrightness;
   final ReaderViewMode readerViewMode;
@@ -724,6 +746,7 @@ class QuranAppSettings {
   Map<String, dynamic> toJson() => {
     'mushafType': mushafType.id,
     'pageAppearance': pageAppearance.id,
+    'uiThemeMode': uiThemeMode.id,
     'nightModeTextBrightness': nightModeTextBrightness,
     'nightModeBackgroundBrightness': nightModeBackgroundBrightness,
     'readerViewMode': readerViewMode.id,
@@ -749,6 +772,7 @@ class QuranAppSettings {
   QuranAppSettings copyWith({
     MushafType? mushafType,
     PageAppearance? pageAppearance,
+    UiThemeMode? uiThemeMode,
     int? nightModeTextBrightness,
     int? nightModeBackgroundBrightness,
     ReaderViewMode? readerViewMode,
@@ -771,6 +795,7 @@ class QuranAppSettings {
     return QuranAppSettings(
       mushafType: mushafType ?? this.mushafType,
       pageAppearance: pageAppearance ?? this.pageAppearance,
+      uiThemeMode: uiThemeMode ?? this.uiThemeMode,
       nightModeTextBrightness:
           nightModeTextBrightness ?? this.nightModeTextBrightness,
       nightModeBackgroundBrightness:

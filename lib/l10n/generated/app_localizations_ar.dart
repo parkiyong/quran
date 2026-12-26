@@ -484,4 +484,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String invalidPageRange(int minPage, int maxPage) {
     return 'أدخل رقم صفحة من $minPage إلى $maxPage';
   }
+
+  @override
+  String get themeSwatchCream => 'كريمي';
+
+  @override
+  String get themeSwatchWhite => 'أبيض';
+
+  @override
+  String get themeSwatchSepia => 'بني';
+
+  @override
+  String get themeSwatchMint => 'نعناعي';
+
+  @override
+  String get themeSwatchNight => 'ليلي';
+
+  @override
+  String get lightUiLabel => 'واجهة فاتحة';
+
+  @override
+  String get darkUiLabel => 'واجهة داكنة';
+
+  @override
+  String get scriptSize => 'حجم الخط';
+
+  @override
+  String get playingNow => 'قيد التشغيل';
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get switchReadingMode => 'تبديل وضع القراءة';
+
+  @override
+  String pageBookmarkedToast(int page) {
+    return 'تمت إضافة صفحة $page إلى العلامات';
+  }
+
+  @override
+  String get bookmarkRemovedToast => 'تمت إزالة العلامة';
+
+  @override
+  String get decreaseFontSize => 'تصغير الخط';
+
+  @override
+  String get increaseFontSize => 'تكبير الخط';
+
+  @override
+  String surahNumberBadge(int number) {
+    return 'سورة $number';
+  }
 }
