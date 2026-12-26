@@ -304,5 +304,73 @@
     "placeholders": {
       "count": { "type": "int" }
     }
-  }
+  },
+  "activeReciterLabel": "Active Reciter",
+  "surahsSavedSummary": "{saved} of {total} Surahs saved",
+  "@surahsSavedSummary": {
+    "placeholders": {
+      "saved": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "translationsAndTafseerLabel": "Translations & Tafseer",
+  "activeTranslationsCount": "{count, plural, =1{1 Active Translation} other{{count} Active Translations}}",
+  "@activeTranslationsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "downloadedForOfflineSummary": "{count} downloaded for offline reading",
+  "@downloadedForOfflineSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "viewSaved": "View Saved",
+  "showingSaved": "Showing Saved",
+  "filterAudioSurahsHint": "Filter by Surah name or number...",
+  "filterAll": "All",
+  "filterPending": "Pending",
+  "savedLabel": "Saved",
+  "enableLabel": "Enable",
+  "resetFilters": "Reset Filters",
+  "noMatchingSurahs": "No matching Surahs",
+  "noMatchingTranslations": "No matching translations",
+  "downloadedItemToast": "Downloaded {name}",
+  "@downloadedItemToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "removedAudioToast": "Removed {name} audio",
+  "@removedAudioToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "switchedReciterToast": "Switched reciter to {name}",
+  "@switchedReciterToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "enabledItemToast": "Enabled {name}",
+  "@enabledItemToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "disabledItemToast": "Disabled {name}",
+  "@disabledItemToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "deletedItemToast": "Deleted {name}",
+  "@deletedItemToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "catalogUpToDateToast": "Translation catalog is up to date"
 }

@@ -28,11 +28,13 @@ class TranslationsStore extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   final Set<int> _downloadingIds = {};
+  final Map<int, double?> _downloadProgress = {};
 
   List<TranslationItem> get translations => _translations;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool isDownloading(int id) => _downloadingIds.contains(id);
+  double? downloadProgress(int id) => _downloadProgress[id];
 
   void _loadCachedCatalog() {
     try {
@@ -145,11 +147,23 @@ class TranslationsStore extends ChangeNotifier {
   Future<bool> downloadTranslation(Translation translation) async {
     if (_downloadingIds.contains(translation.id)) return false;
     _downloadingIds.add(translation.id);
+    _downloadProgress[translation.id] = null;
     _safeNotify();
+    final isZip = translation.fileUrl.toLowerCase().endsWith('.zip');
     try {
       final ok = await _downloadManager.downloadTranslation(
         translation.fileUrl,
         translation.fileName,
+        onProgress: (read, total) {
+          if (total <= 0) return;
+          final raw = (read / total).clamp(0.0, 1.0);
+          final next = isZip ? raw.clamp(0.0, 0.95) : raw;
+          final prev = _downloadProgress[translation.id];
+          if (prev == null || (next * 100).round() != (prev * 100).round()) {
+            _downloadProgress[translation.id] = next;
+            _safeNotify();
+          }
+        },
       );
       if (ok) {
         final current = _settingsStore.settings.activeTranslationFileNames;
@@ -161,6 +175,7 @@ class TranslationsStore extends ChangeNotifier {
       return ok;
     } finally {
       _downloadingIds.remove(translation.id);
+      _downloadProgress.remove(translation.id);
       _safeNotify();
     }
   }
