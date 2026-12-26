@@ -598,12 +598,29 @@ ColorFilter? buildMushafImageColorFilter(
 abstract final class QuranTheme {
   static const String displayFontFamily = 'Outfit';
   static const String uiFontFamily = 'Plus Jakarta Sans';
+  static const String arabicUiFontFamily = 'IBM Plex Sans Arabic';
   static const String arabicFontFamily = 'Amiri';
   static const List<String> uiFontFallback = [arabicFontFamily];
   static const List<String> displayFontFallback = [
     uiFontFamily,
     arabicFontFamily,
   ];
+
+  static TextStyle arabicUiStyle({
+    double fontSize = 16,
+    double? height,
+    Color? color,
+    FontWeight fontWeight = FontWeight.w500,
+  }) {
+    return TextStyle(
+      fontFamily: arabicUiFontFamily,
+      fontFamilyFallback: const [arabicFontFamily],
+      fontSize: fontSize,
+      height: height,
+      color: color,
+      fontWeight: fontWeight,
+    );
+  }
 
   static TextStyle arabicCalligraphyStyle({
     double fontSize = 24,

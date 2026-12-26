@@ -289,5 +289,20 @@
     "placeholders": {
       "number": { "type": "int" }
     }
+  },
+  "lightModeLabel": "Light",
+  "darkModeLabel": "Dark",
+  "toggleUiThemeTooltip": "Toggle Light / Dark UI",
+  "livePreviewLabel": "Live preview",
+  "arabicFontSizeLabel": "Arabic Font Size",
+  "translationFontSizeLabel": "Translation Font Size",
+  "nightTextBrightnessLabel": "Night Text Brightness",
+  "nightBgBrightnessLabel": "Night Background Brightness",
+  "verifyMushafDataDesc": "Check offline integrity & missing pages",
+  "mushafDataVerifiedToast": "All {count} Mushaf pages verified",
+  "@mushafDataVerifiedToast": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
   }
 }

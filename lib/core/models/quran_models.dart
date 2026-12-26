@@ -695,7 +695,7 @@ class QuranAppSettings {
       showPageInfoOverlay: (json['showPageInfoOverlay'] as bool?) ?? true,
       showSidelines: (json['showSidelines'] as bool?) ?? false,
       arabicFontSize: ((json['arabicFontSize'] as num?)?.toDouble() ?? 26.0)
-          .clamp(18, 48),
+          .clamp(14, 48),
       translationFontSize:
           ((json['translationFontSize'] as num?)?.toDouble() ?? 15.0).clamp(
             12,

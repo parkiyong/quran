@@ -156,5 +156,15 @@
   "bookmarkRemovedToast": "تمت إزالة العلامة",
   "decreaseFontSize": "تصغير الخط",
   "increaseFontSize": "تكبير الخط",
-  "surahNumberBadge": "سورة {number}"
+  "surahNumberBadge": "سورة {number}",
+  "lightModeLabel": "فاتح",
+  "darkModeLabel": "داكن",
+  "toggleUiThemeTooltip": "تبديل المظهر الفاتح والداكن",
+  "livePreviewLabel": "معاينة مباشرة",
+  "arabicFontSizeLabel": "حجم الخط العربي",
+  "translationFontSizeLabel": "حجم خط الترجمة",
+  "nightTextBrightnessLabel": "سطوع النص الليلي",
+  "nightBgBrightnessLabel": "سطوع الخلفية الليلية",
+  "verifyMushafDataDesc": "التحقق من سلامة الملفات والصفحات المفقودة",
+  "mushafDataVerifiedToast": "تم التحقق من جميع صفحات المصحف ({count})"
 }

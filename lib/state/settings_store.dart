@@ -89,7 +89,7 @@ class SettingsStore extends ChangeNotifier {
   void setFontSizes({required double arabicSize, required double translationSize}) =>
       _update(
         (s) => s.copyWith(
-          arabicFontSize: arabicSize.clamp(18, 48),
+          arabicFontSize: arabicSize.clamp(14, 48),
           translationFontSize: translationSize.clamp(12, 32),
         ),
       );
