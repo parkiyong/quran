@@ -402,4 +402,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterTranslations => 'Filter by language or name...';
+
+  @override
+  String get filterSurahsHint => 'Filter by Surah name, number, or page...';
+
+  @override
+  String jumpToMushafPageHint(int maxPage) {
+    return 'Jump to Mushaf page (1–$maxPage)...';
+  }
+
+  @override
+  String get recentLabel => 'Recent:';
+
+  @override
+  String get allSurahs => 'All Surahs';
+
+  @override
+  String get juzIndex => 'Juz\' Index';
+
+  @override
+  String get savedBookmarks => 'Saved Bookmarks';
+
+  @override
+  String savedCount(int count) {
+    return '$count saved';
+  }
+
+  @override
+  String showingRange(int count) {
+    return 'Showing 1–$count';
+  }
+
+  @override
+  String resultsWithCount(int count) {
+    return 'Results ($count)';
+  }
+
+  @override
+  String noSurahsMatched(String query) {
+    return 'No Surahs matched “$query”';
+  }
+
+  @override
+  String get resetFilter => 'Reset filter';
+
+  @override
+  String appearanceWithTheme(String theme) {
+    return 'Appearance: $theme';
+  }
+
+  @override
+  String juzCountLabel(int count) {
+    return '$count Juz\'';
+  }
+
+  @override
+  String ayahRangeLabel(int start, int end) {
+    return 'Ayah $start–$end';
+  }
+
+  @override
+  String singleAyahLabel(int ayah) {
+    return 'Ayah $ayah';
+  }
+
+  @override
+  String get savedToday => 'Saved today';
+
+  @override
+  String get savedYesterday => 'Saved yesterday';
+
+  @override
+  String savedDaysAgo(int days) {
+    return 'Saved $days days ago';
+  }
+
+  @override
+  String get quartersLabel => 'Quarters';
+
+  @override
+  String invalidPageRange(int minPage, int maxPage) {
+    return 'Enter a page from $minPage to $maxPage';
+  }
 }
