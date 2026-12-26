@@ -536,4 +536,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String surahNumberBadge(int number) {
     return 'سورة $number';
   }
+
+  @override
+  String get lightModeLabel => 'فاتح';
+
+  @override
+  String get darkModeLabel => 'داكن';
+
+  @override
+  String get toggleUiThemeTooltip => 'تبديل المظهر الفاتح والداكن';
+
+  @override
+  String get livePreviewLabel => 'معاينة مباشرة';
+
+  @override
+  String get arabicFontSizeLabel => 'حجم الخط العربي';
+
+  @override
+  String get translationFontSizeLabel => 'حجم خط الترجمة';
+
+  @override
+  String get nightTextBrightnessLabel => 'سطوع النص الليلي';
+
+  @override
+  String get nightBgBrightnessLabel => 'سطوع الخلفية الليلية';
+
+  @override
+  String get verifyMushafDataDesc =>
+      'التحقق من سلامة الملفات والصفحات المفقودة';
+
+  @override
+  String mushafDataVerifiedToast(int count) {
+    return 'تم التحقق من جميع صفحات المصحف ($count)';
+  }
 }

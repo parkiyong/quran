@@ -1036,6 +1036,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Surah {number}'**
   String surahNumberBadge(int number);
+
+  /// No description provided for @lightModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightModeLabel;
+
+  /// No description provided for @darkModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkModeLabel;
+
+  /// No description provided for @toggleUiThemeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle Light / Dark UI'**
+  String get toggleUiThemeTooltip;
+
+  /// No description provided for @livePreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Live preview'**
+  String get livePreviewLabel;
+
+  /// No description provided for @arabicFontSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic Font Size'**
+  String get arabicFontSizeLabel;
+
+  /// No description provided for @translationFontSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation Font Size'**
+  String get translationFontSizeLabel;
+
+  /// No description provided for @nightTextBrightnessLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Text Brightness'**
+  String get nightTextBrightnessLabel;
+
+  /// No description provided for @nightBgBrightnessLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Background Brightness'**
+  String get nightBgBrightnessLabel;
+
+  /// No description provided for @verifyMushafDataDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Check offline integrity & missing pages'**
+  String get verifyMushafDataDesc;
+
+  /// No description provided for @mushafDataVerifiedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} Mushaf pages verified'**
+  String mushafDataVerifiedToast(int count);
 }
 
 class _AppLocalizationsDelegate

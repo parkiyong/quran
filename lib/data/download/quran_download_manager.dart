@@ -7,7 +7,7 @@ import '../../core/data/page_provider.dart';
 import '../../core/models/quran_models.dart';
 import '../storage/quran_file_manager.dart';
 
-enum DownloadPhase { idle, downloading, extracting, completed, error }
+enum DownloadPhase { idle, verifying, downloading, extracting, completed, error }
 
 class DownloadProgressState {
   const DownloadProgressState({
@@ -34,7 +34,25 @@ class DownloadProgressState {
   }
 
   bool get isBusy =>
-      phase == DownloadPhase.downloading || phase == DownloadPhase.extracting;
+      phase == DownloadPhase.verifying ||
+      phase == DownloadPhase.downloading ||
+      phase == DownloadPhase.extracting;
+
+  double? get overallProgress {
+    if (!isBusy) return null;
+    if (phase == DownloadPhase.verifying) {
+      return progressFraction;
+    }
+    final steps = totalSteps > 0 ? totalSteps : 1;
+    final completed = (stepIndex > 0 ? stepIndex - 1 : 0).clamp(0, steps - 1);
+    if (phase == DownloadPhase.downloading && totalBytes <= 0 && completed == 0) {
+      return null;
+    }
+    final stepFrac = phase == DownloadPhase.extracting
+        ? 0.9
+        : (totalBytes > 0 ? progressFraction : 0.0);
+    return ((completed + stepFrac) / steps).clamp(0.0, 1.0);
+  }
 
   DownloadProgressState copyWith({
     DownloadPhase? phase,

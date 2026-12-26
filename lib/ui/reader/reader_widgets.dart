@@ -486,7 +486,7 @@ class ReaderAppearancePopover extends StatelessWidget {
                         label: 'A-',
                         tooltip: l10n.decreaseFontSize,
                         palette: palette,
-                        enabled: arabicFontSize > 18,
+                        enabled: arabicFontSize > 14,
                         onTap: onDecreaseFontSize,
                       ),
                       SizedBox(
