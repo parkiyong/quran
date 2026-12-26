@@ -392,6 +392,86 @@ void main() {
   });
 
   testWidgets(
+    'SplitButton dropdown unselected trailing text keeps >=4.5:1 contrast in dark and light palettes',
+    (tester) async {
+      double contrastRatio(Color fg, Color bg) {
+        final l1 = fg.computeLuminance();
+        final l2 = bg.computeLuminance();
+        final lighter = l1 > l2 ? l1 : l2;
+        final darker = l1 > l2 ? l2 : l1;
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      for (final (isDark, palette) in [
+        (true, QuranReaderPalette.dark),
+        (false, QuranReaderPalette.light),
+      ]) {
+        await tester.pumpWidget(
+          _wrap(
+            isDark: isDark,
+            child: SplitButton(
+              key: ValueKey('split_button_$isDark'),
+              primaryKey: const ValueKey('split_primary'),
+              triggerKey: const ValueKey('split_trigger'),
+              menuKey: const ValueKey('split_menu'),
+              primaryLabel: 'Resume',
+              primaryIcon: Icons.play_arrow_rounded,
+              onPrimaryTap: () {},
+              palette: palette,
+              options: [
+                SplitMenuOption(
+                  key: const ValueKey('opt_selected'),
+                  label: 'An-Nisāʾ',
+                  trailing: 'Page 105',
+                  selected: true,
+                  onSelected: () {},
+                ),
+                SplitMenuOption(
+                  key: const ValueKey('opt_unselected'),
+                  label: 'Āli-ʿImrān',
+                  trailing: 'Page 50',
+                  selected: false,
+                  onSelected: () {},
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('split_trigger')));
+        await tester.pumpAndSettle();
+
+        final unselectedItem = tester.widget<SegmentedListItem>(
+          find.ancestor(
+            of: find.byKey(const ValueKey('opt_unselected')),
+            matching: find.byType(SegmentedListItem),
+          ),
+        );
+        expect(unselectedItem.backgroundColor, palette.subtleSurface);
+        if (isDark) {
+          expect(unselectedItem.backgroundColor!.a, lessThan(0.2));
+        }
+
+        final trailingText = tester.widget<Text>(find.text('Page 50'));
+        expect(trailingText.style?.color, palette.textSecondary);
+
+        final compositedBg = Color.alphaBlend(
+          unselectedItem.backgroundColor!,
+          palette.surface,
+        );
+        final ratio = contrastRatio(trailingText.style!.color!, compositedBg);
+        expect(
+          ratio,
+          greaterThanOrEqualTo(4.5),
+          reason:
+              'Expected >=4.5:1 contrast for trailing text in ${isDark ? "dark" : "light"} mode, got $ratio',
+        );
+      }
+    },
+  );
+
+  testWidgets(
     'WavyProgressIndicator settles when paused and animates without error while playing',
     (tester) async {
       await tester.pumpWidget(

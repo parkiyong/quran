@@ -355,10 +355,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
               ];
 
         final bookmarks = deps.bookmarksStore.bookmarks;
-        final bookmarkedSuras = {
-          for (final b in bookmarks)
-            if (b.sura != null) b.sura!,
-        };
         final tags = deps.bookmarksStore.tags;
         final filteredSurahs = SurahSearchHelper.filterSurahs(
           info,
@@ -442,36 +438,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                             height: 64,
                             child: Row(
                               children: [
-                                // Brand squircle + Outfit title
-                                Container(
-                                  width: isNarrow ? 32 : 36,
-                                  height: isNarrow ? 32 : 36,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    gradient: const LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Color(0xFF10B981),
-                                        Color(0xFF0D9488),
-                                      ],
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x3310B981),
-                                        blurRadius: 10,
-                                        offset: Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: BookOpenIcon(
-                                    size: isNarrow ? 15 : 16,
-                                    color: Colors.white,
-                                    strokeWidth: 2.2,
-                                  ),
-                                ),
-                                SizedBox(width: isNarrow ? 7 : 10),
                                 Expanded(
                                   child: Text(
                                     l10n.appTitle,
@@ -492,7 +458,7 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                                   ),
                                 ),
                                 SizedBox(width: isNarrow ? 4 : 8),
-                                // Connected Button Group: Search | Jump | Bookmarks
+                                // Connected Button Group: Search | Jump
                                 ConnectedButtonGroup(
                                   palette: palette,
                                   variant: ConnectedButtonVariant.tonal,
@@ -518,21 +484,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                                       minHeight: 40,
                                       active: _jumpOpen,
                                       onTap: _toggleJump,
-                                    ),
-                                    ConnectedButtonItem(
-                                      key: const ValueKey(
-                                        'home_bookmarks_button',
-                                      ),
-                                      tooltip: l10n.bookmarks,
-                                      icon: _activeTab == 2
-                                          ? Icons.bookmark_rounded
-                                          : Icons.bookmark_border_rounded,
-                                      iconSize: 18,
-                                      width: 40,
-                                      minHeight: 40,
-                                      active: _activeTab == 2,
-                                      onTap: () =>
-                                          setState(() => _activeTab = 2),
                                     ),
                                   ],
                                 ),
@@ -759,7 +710,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                           info: info,
                           activeHeroSura: heroSura,
                           filteredSurahs: filteredSurahs,
-                          bookmarkedSuras: bookmarkedSuras,
                           filteredBookmarks: filteredBookmarks,
                           useArabic: useArabic,
                         ),
@@ -809,7 +759,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
     required QuranInfo info,
     required int activeHeroSura,
     required List<int> filteredSurahs,
-    required Set<int> bookmarkedSuras,
     required List<Bookmark> filteredBookmarks,
     required bool useArabic,
   }) {
@@ -853,7 +802,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
               info: info,
               sura: sura,
               isCurrent: sura == activeHeroSura,
-              isBookmarked: bookmarkedSuras.contains(sura),
               useArabic: useArabic,
               onTap: () {
                 setState(() => _selectedHeroPage = page);
@@ -864,12 +812,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                 palette: palette,
                 isDarkUi: isDarkUi,
                 info: info,
-                sura: sura,
-                page: page,
-              ),
-              onToggleBookmark: () => _toggleSurahBookmark(
-                deps: deps,
-                palette: palette,
                 sura: sura,
                 page: page,
               ),

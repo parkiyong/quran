@@ -684,8 +684,7 @@ class RevelationFilterPills extends StatelessWidget {
 }
 
 /// M3E segmented Surah row with scalloped Cookie-8 [M3ShapeBadge], bold
-/// `Outfit` English title, RTL `IBM Plex Sans Arabic` name, page label, and
-/// bookmark toggle.
+/// `Outfit` English title, RTL `IBM Plex Sans Arabic` name, and page label.
 class SurahBentoCard extends StatelessWidget {
   const SurahBentoCard({
     super.key,
@@ -694,10 +693,8 @@ class SurahBentoCard extends StatelessWidget {
     required this.info,
     required this.sura,
     required this.isCurrent,
-    required this.isBookmarked,
     required this.useArabic,
     required this.onTap,
-    required this.onToggleBookmark,
     this.onLongPress,
     this.index = 0,
     this.total = 1,
@@ -708,10 +705,8 @@ class SurahBentoCard extends StatelessWidget {
   final QuranInfo info;
   final int sura;
   final bool isCurrent;
-  final bool isBookmarked;
   final bool useArabic;
   final VoidCallback onTap;
-  final VoidCallback onToggleBookmark;
   final VoidCallback? onLongPress;
   final int index;
   final int total;
@@ -817,36 +812,6 @@ class SurahBentoCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const SizedBox(width: 4),
-          Tooltip(
-            message: isBookmarked ? l10n.bookmarkedLabel : l10n.bookmarkAyah,
-            child: Material(
-              color: isBookmarked
-                  ? const Color(0x2610B981)
-                  : Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                key: ValueKey('surah_bookmark_$sura'),
-                customBorder: const CircleBorder(),
-                onTap: onToggleBookmark,
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: Icon(
-                    isBookmarked
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    size: 18,
-                    color: isBookmarked
-                        ? (isDarkUi
-                              ? const Color(0xFF34D399)
-                              : const Color(0xFF059669))
-                        : palette.textMuted.withValues(alpha: 0.7),
-                  ),
-                ),
-              ),
-            ),
           ),
         ],
       ),
