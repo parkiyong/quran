@@ -450,5 +450,21 @@
     }
   },
   "quickActionsTooltip": "Quick Actions",
-  "recentPagesTooltip": "Recent pages"
+  "recentPagesTooltip": "Recent pages",
+  "mushafReadyTitle": "Mushaf Ready",
+  "startReading": "Start Reading",
+  "downloadPaused": "Download paused",
+  "offlinePackageLabel": "Offline Package",
+  "queuedLabel": "Queued",
+  "packagePageImages": "High-Res Page Images",
+  "mushafPagesCount": "{count} pages",
+  "@mushafPagesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "packageAyahCoordinates": "Ayah Coordinates",
+  "packageAyahCoordinatesDetail": "Touch & audio sync",
+  "packageArabicDatabase": "Arabic Text Database",
+  "packageArabicDatabaseDetail": "Offline search & copy"
 }

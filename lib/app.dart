@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/models/quran_models.dart';
@@ -24,6 +25,16 @@ class QuranApp extends StatefulWidget {
 
 class _QuranAppState extends State<QuranApp> {
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
+  late final bool _initialReady;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialMushaf = widget.deps.settingsStore.settings.mushafType;
+    _initialReady = widget.deps.downloadStore.isMushafBundleReady(
+      initialMushaf,
+    );
+  }
 
   NavigatorState get _nav => _navKey.currentState!;
 
@@ -143,8 +154,6 @@ class _QuranAppState extends State<QuranApp> {
         builder: (context, _) {
           final localeCode = settingsStore.settings.appLocaleCode;
           final initialMushaf = settingsStore.settings.mushafType;
-          final isReady =
-              widget.deps.downloadStore.isMushafBundleReady(initialMushaf);
 
           final themeMode = switch (settingsStore.settings.uiThemeMode) {
             UiThemeMode.system => ThemeMode.system,
@@ -152,8 +161,19 @@ class _QuranAppState extends State<QuranApp> {
             UiThemeMode.dark => ThemeMode.dark,
           };
 
+          final platformBrightness = MediaQuery.platformBrightnessOf(context);
+          final isDarkUi = switch (settingsStore.settings.uiThemeMode) {
+            UiThemeMode.dark => true,
+            UiThemeMode.light => false,
+            UiThemeMode.system => platformBrightness == Brightness.dark,
+          };
+          final overlayStyle = QuranTheme.systemOverlayStyleFor(
+            isDarkUi: isDarkUi,
+          );
+
           return MaterialApp(
             navigatorKey: _navKey,
+            onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
             debugShowCheckedModeBanner: false,
             theme: QuranTheme.light,
             darkTheme: QuranTheme.dark,
@@ -164,7 +184,13 @@ class _QuranAppState extends State<QuranApp> {
               ...GlobalMaterialLocalizations.delegates,
             ],
             supportedLocales: AppLocalizations.supportedLocales,
-            home: isReady
+            builder: (context, child) {
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: overlayStyle,
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+            home: _initialReady
                 ? _buildHome()
                 : QuranDataScreen(
                     mushafType: initialMushaf,

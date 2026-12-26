@@ -18,6 +18,7 @@ class DownloadStore extends ChangeNotifier {
   DownloadProgressState get state => _state;
   bool _disposed = false;
   Future<bool>? _inFlight;
+  DownloadControl? _activeControl;
 
   void _safeNotify() {
     if (!_disposed) {
@@ -34,19 +35,63 @@ class DownloadStore extends ChangeNotifier {
     final existing = _inFlight;
     if (existing != null) return existing;
 
+    final control = DownloadControl();
+    _activeControl = control;
     final provider = PageProviderRegistry.getProvider(type);
-    final future = _downloadManager.downloadFullMushafBundle(
-      provider,
-      onStateChanged: (next) {
-        if (_disposed) return;
-        _state = next;
-        _safeNotify();
-      },
-    ).whenComplete(() {
-      _inFlight = null;
-    });
+    late final Future<bool> future;
+    future = _downloadManager
+        .downloadFullMushafBundle(
+          provider,
+          control: control,
+          onStateChanged: (next) {
+            if (_disposed || !identical(_activeControl, control)) return;
+            _state = next;
+            _safeNotify();
+          },
+        )
+        .whenComplete(() {
+          if (identical(_inFlight, future)) {
+            _inFlight = null;
+          }
+          if (identical(_activeControl, control)) {
+            _activeControl = null;
+          }
+        });
     _inFlight = future;
     return future;
+  }
+
+  void pauseDownload() {
+    final control = _activeControl;
+    if (control == null || _state.phase != DownloadPhase.downloading) return;
+    _state = _state.copyWith(phase: DownloadPhase.paused);
+    _safeNotify();
+    control.pause();
+  }
+
+  void resumeDownload() {
+    final control = _activeControl;
+    if (control == null || _state.phase != DownloadPhase.paused) return;
+    _state = _state.copyWith(phase: DownloadPhase.downloading);
+    _safeNotify();
+    control.resume();
+  }
+
+  void togglePauseDownload() {
+    if (_state.phase == DownloadPhase.downloading) {
+      pauseDownload();
+    } else if (_state.phase == DownloadPhase.paused) {
+      resumeDownload();
+    }
+  }
+
+  void cancelDownload() {
+    final control = _activeControl;
+    _activeControl = null;
+    _inFlight = null;
+    control?.cancel();
+    _state = const DownloadProgressState(phase: DownloadPhase.idle);
+    _safeNotify();
   }
 
   Future<bool> verifyMushafBundle(
@@ -56,10 +101,13 @@ class DownloadStore extends ChangeNotifier {
     final existing = _inFlight;
     if (existing != null) return existing;
 
-    final future = _performVerifyMushafBundle(type, stepDelay: stepDelay)
+    late final Future<bool> future;
+    future = _performVerifyMushafBundle(type, stepDelay: stepDelay)
         .whenComplete(() {
-      _inFlight = null;
-    });
+          if (identical(_inFlight, future)) {
+            _inFlight = null;
+          }
+        });
     _inFlight = future;
     return future;
   }
@@ -69,9 +117,11 @@ class DownloadStore extends ChangeNotifier {
     required Duration stepDelay,
   }) async {
     final provider = PageProviderRegistry.getProvider(type);
+    final completed = <MushafBundleStep>{};
 
     bool emitAndCheck(
       int step,
+      MushafBundleStep bundleStep,
       String title,
       bool Function() check,
     ) {
@@ -83,6 +133,9 @@ class DownloadStore extends ChangeNotifier {
         totalSteps: 3,
         bytesDownloaded: step,
         totalBytes: 3,
+        mushafType: type,
+        activeStep: bundleStep,
+        completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
       );
       _safeNotify();
       return check();
@@ -90,6 +143,7 @@ class DownloadStore extends ChangeNotifier {
 
     final hasImages = emitAndCheck(
       1,
+      MushafBundleStep.images,
       'Verifying page images...',
       () => _fileManager.hasAllPageImages(provider),
     );
@@ -102,9 +156,11 @@ class DownloadStore extends ChangeNotifier {
       _safeNotify();
       return false;
     }
+    completed.add(MushafBundleStep.images);
 
     final hasAyahInfo = emitAndCheck(
       2,
+      MushafBundleStep.ayahInfo,
       'Verifying ayah coordinates...',
       () => _fileManager.hasAyahInfoDatabase(provider),
     );
@@ -117,9 +173,11 @@ class DownloadStore extends ChangeNotifier {
       _safeNotify();
       return false;
     }
+    completed.add(MushafBundleStep.ayahInfo);
 
     final hasArabicDb = emitAndCheck(
       3,
+      MushafBundleStep.arabicDb,
       'Verifying Arabic text database...',
       () => _fileManager.hasArabicDatabase(provider),
     );
@@ -133,13 +191,19 @@ class DownloadStore extends ChangeNotifier {
       return false;
     }
 
-    _state = const DownloadProgressState(
+    _state = DownloadProgressState(
       phase: DownloadPhase.completed,
       stageTitle: 'Ready',
       stepIndex: 3,
       totalSteps: 3,
       bytesDownloaded: 3,
       totalBytes: 3,
+      mushafType: type,
+      completedSteps: const {
+        MushafBundleStep.images,
+        MushafBundleStep.ayahInfo,
+        MushafBundleStep.arabicDb,
+      },
     );
     _safeNotify();
     return true;
@@ -153,6 +217,8 @@ class DownloadStore extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _activeControl?.cancel();
+    _activeControl = null;
     super.dispose();
   }
 }

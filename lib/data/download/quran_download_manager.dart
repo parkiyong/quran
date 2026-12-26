@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -7,7 +8,62 @@ import '../../core/data/page_provider.dart';
 import '../../core/models/quran_models.dart';
 import '../storage/quran_file_manager.dart';
 
-enum DownloadPhase { idle, verifying, downloading, extracting, completed, error }
+enum DownloadPhase {
+  idle,
+  verifying,
+  downloading,
+  paused,
+  extracting,
+  completed,
+  error,
+}
+
+enum MushafBundleStep { images, ayahInfo, arabicDb }
+
+class DownloadCancelledException implements Exception {
+  const DownloadCancelledException();
+
+  @override
+  String toString() => 'Download cancelled';
+}
+
+class DownloadControl {
+  bool _isPaused = false;
+  bool _isCancelled = false;
+  final Completer<void> _cancelledCompleter = Completer<void>();
+
+  void Function(bool paused)? onPauseChanged;
+  void Function(bool paused)? onStatePauseChanged;
+  void Function()? onCancel;
+
+  bool get isPaused => _isPaused;
+  bool get isCancelled => _isCancelled;
+  Future<void> get cancelledFuture => _cancelledCompleter.future;
+
+  void pause() {
+    if (_isCancelled || _isPaused) return;
+    _isPaused = true;
+    onPauseChanged?.call(true);
+    onStatePauseChanged?.call(true);
+  }
+
+  void resume() {
+    if (_isCancelled || !_isPaused) return;
+    _isPaused = false;
+    onPauseChanged?.call(false);
+    onStatePauseChanged?.call(false);
+  }
+
+  void cancel() {
+    if (_isCancelled) return;
+    _isCancelled = true;
+    _isPaused = false;
+    if (!_cancelledCompleter.isCompleted) {
+      _cancelledCompleter.complete();
+    }
+    onCancel?.call();
+  }
+}
 
 class DownloadProgressState {
   const DownloadProgressState({
@@ -18,6 +74,9 @@ class DownloadProgressState {
     this.bytesDownloaded = 0,
     this.totalBytes = -1,
     this.errorMessage,
+    this.mushafType,
+    this.activeStep,
+    this.completedSteps = const {},
   });
 
   final DownloadPhase phase;
@@ -27,6 +86,9 @@ class DownloadProgressState {
   final int bytesDownloaded;
   final int totalBytes;
   final String? errorMessage;
+  final MushafType? mushafType;
+  final MushafBundleStep? activeStep;
+  final Set<MushafBundleStep> completedSteps;
 
   double get progressFraction {
     if (totalBytes <= 0) return 0;
@@ -36,6 +98,7 @@ class DownloadProgressState {
   bool get isBusy =>
       phase == DownloadPhase.verifying ||
       phase == DownloadPhase.downloading ||
+      phase == DownloadPhase.paused ||
       phase == DownloadPhase.extracting;
 
   double? get overallProgress {
@@ -45,7 +108,9 @@ class DownloadProgressState {
     }
     final steps = totalSteps > 0 ? totalSteps : 1;
     final completed = (stepIndex > 0 ? stepIndex - 1 : 0).clamp(0, steps - 1);
-    if (phase == DownloadPhase.downloading && totalBytes <= 0 && completed == 0) {
+    if ((phase == DownloadPhase.downloading || phase == DownloadPhase.paused) &&
+        totalBytes <= 0 &&
+        completed == 0) {
       return null;
     }
     final stepFrac = phase == DownloadPhase.extracting
@@ -62,6 +127,10 @@ class DownloadProgressState {
     int? bytesDownloaded,
     int? totalBytes,
     String? errorMessage,
+    MushafType? mushafType,
+    MushafBundleStep? activeStep,
+    bool clearActiveStep = false,
+    Set<MushafBundleStep>? completedSteps,
   }) {
     return DownloadProgressState(
       phase: phase ?? this.phase,
@@ -71,6 +140,9 @@ class DownloadProgressState {
       bytesDownloaded: bytesDownloaded ?? this.bytesDownloaded,
       totalBytes: totalBytes ?? this.totalBytes,
       errorMessage: errorMessage ?? this.errorMessage,
+      mushafType: mushafType ?? this.mushafType,
+      activeStep: clearActiveStep ? null : (activeStep ?? this.activeStep),
+      completedSteps: completedSteps ?? this.completedSteps,
     );
   }
 }
@@ -87,6 +159,7 @@ class QuranDownloadManager {
     String url,
     String targetPath, {
     void Function(int bytesRead, int totalBytes)? onProgress,
+    DownloadControl? control,
   }) async {
     final key = p.normalize(targetPath);
     final existing = _inFlightDownloads[key];
@@ -98,6 +171,7 @@ class QuranDownloadManager {
       url,
       targetPath,
       onProgress: onProgress,
+      control: control,
     );
     _inFlightDownloads[key] = future;
     try {
@@ -111,7 +185,12 @@ class QuranDownloadManager {
     String url,
     String targetPath, {
     void Function(int bytesRead, int totalBytes)? onProgress,
+    DownloadControl? control,
   }) async {
+    if (control?.isCancelled == true) {
+      throw const DownloadCancelledException();
+    }
+
     _fileManager.ensureDir(p.dirname(targetPath));
     final tmpPath =
         '$targetPath.${DateTime.now().microsecondsSinceEpoch}.${++_tempNonce}.part';
@@ -119,7 +198,31 @@ class QuranDownloadManager {
 
     try {
       final request = http.Request('GET', Uri.parse(url));
-      final response = await _httpClient.send(request);
+      final sendFuture = _httpClient.send(request);
+      final http.StreamedResponse response;
+      if (control != null) {
+        unawaited(
+          sendFuture.then(
+            (res) {
+              if (control.isCancelled) {
+                unawaited(res.stream.listen((_) {}).cancel());
+              }
+            },
+            onError: (_) {},
+          ),
+        );
+        final winner = await Future.any<Object?>([
+          sendFuture,
+          control.cancelledFuture.then<Object?>((_) => null),
+        ]);
+        if (control.isCancelled || winner == null) {
+          throw const DownloadCancelledException();
+        }
+        response = winner as http.StreamedResponse;
+      } else {
+        response = await sendFuture;
+      }
+
       if (response.statusCode < 200 || response.statusCode >= 300) {
         await response.stream.drain<void>();
         throw HttpException(
@@ -130,14 +233,70 @@ class QuranDownloadManager {
       final total = response.contentLength ?? -1;
       var downloaded = 0;
       final sink = tmpFile.openWrite();
+      StreamSubscription<List<int>>? sub;
       try {
-        await for (final chunk in response.stream) {
-          sink.add(chunk);
-          downloaded += chunk.length;
-          onProgress?.call(downloaded, total);
+        final completer = Completer<void>();
+
+        void failCancel() {
+          if (!completer.isCompleted) {
+            completer.completeError(const DownloadCancelledException());
+          }
+          if (sub != null) {
+            unawaited(sub.cancel());
+          }
+        }
+
+        if (control != null) {
+          if (control.isCancelled) {
+            throw const DownloadCancelledException();
+          }
+          control.onPauseChanged = (paused) {
+            if (paused) {
+              sub?.pause();
+            } else {
+              sub?.resume();
+            }
+          };
+          control.onCancel = failCancel;
+        }
+
+        sub = response.stream.listen(
+          (chunk) {
+            if (control?.isCancelled == true || completer.isCompleted) return;
+            sink.add(chunk);
+            downloaded += chunk.length;
+            onProgress?.call(downloaded, total);
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (!completer.isCompleted) {
+              completer.completeError(error, stackTrace);
+            }
+          },
+          onDone: () {
+            if (!completer.isCompleted) {
+              completer.complete();
+            }
+          },
+          cancelOnError: true,
+        );
+
+        if (control?.isPaused == true) {
+          sub.pause();
+        }
+
+        await completer.future;
+        if (control?.isCancelled == true) {
+          throw const DownloadCancelledException();
         }
         await sink.flush();
       } finally {
+        if (control != null) {
+          control.onPauseChanged = null;
+          control.onCancel = null;
+        }
+        if (sub != null && control?.isCancelled != true) {
+          await sub.cancel();
+        }
         await sink.close();
       }
 
@@ -186,15 +345,27 @@ class QuranDownloadManager {
     String destinationDir, {
     void Function(int bytesRead, int totalBytes)? onProgress,
     void Function()? onExtracting,
+    DownloadControl? control,
   }) async {
     final zipTemp = p.join(
       _fileManager.tempDir,
       'archive_${url.hashCode}_${++_tempNonce}.zip',
     );
     try {
-      await downloadFile(url, zipTemp, onProgress: onProgress);
+      await downloadFile(
+        url,
+        zipTemp,
+        onProgress: onProgress,
+        control: control,
+      );
+      if (control?.isCancelled == true) {
+        throw const DownloadCancelledException();
+      }
       onExtracting?.call();
       await _fileManager.extractZipFlat(zipTemp, destinationDir);
+      if (control?.isCancelled == true) {
+        throw const DownloadCancelledException();
+      }
     } finally {
       final f = File(zipTemp);
       if (f.existsSync()) f.deleteSync();
@@ -215,11 +386,35 @@ class QuranDownloadManager {
   Future<bool> downloadFullMushafBundle(
     PageProvider provider, {
     required void Function(DownloadProgressState state) onStateChanged,
+    DownloadControl? control,
   }) async {
+    final completed = <MushafBundleStep>{};
+    DownloadProgressState? currentState;
+
+    if (control != null) {
+      control.onStatePauseChanged = (paused) {
+        final s = currentState;
+        if (s == null) return;
+        if (s.phase != DownloadPhase.downloading &&
+            s.phase != DownloadPhase.paused) {
+          return;
+        }
+        final next = s.copyWith(
+          phase: paused ? DownloadPhase.paused : DownloadPhase.downloading,
+        );
+        currentState = next;
+        onStateChanged(next);
+      };
+    }
+
     try {
       final needImages = !_fileManager.hasAllPageImages(provider);
       final needAyahInfo = !_fileManager.hasAyahInfoDatabase(provider);
       final needArabicDb = !_fileManager.hasArabicDatabase(provider);
+
+      if (!needImages) completed.add(MushafBundleStep.images);
+      if (!needAyahInfo) completed.add(MushafBundleStep.ayahInfo);
+      if (!needArabicDb) completed.add(MushafBundleStep.arabicDb);
 
       final count = [
         needImages,
@@ -229,21 +424,39 @@ class QuranDownloadManager {
       final totalSteps = count < 1 ? 1 : count;
       var currentStep = 0;
 
+      if (control?.isCancelled == true) {
+        throw const DownloadCancelledException();
+      }
+
       if (needImages) {
         currentStep++;
         var state = DownloadProgressState(
-          phase: DownloadPhase.downloading,
+          phase: control?.isPaused == true
+              ? DownloadPhase.paused
+              : DownloadPhase.downloading,
           stageTitle:
               'Downloading ${provider.mushafType.defaultTitle} Page Images...',
           stepIndex: currentStep,
           totalSteps: totalSteps,
+          mushafType: provider.mushafType,
+          activeStep: MushafBundleStep.images,
+          completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
         );
+        currentState = state;
         onStateChanged(state);
         await downloadAndExtractZip(
           provider.zipFileUrl,
           _fileManager.getMushafImagesDir(provider),
+          control: control,
           onProgress: (read, total) {
-            state = state.copyWith(bytesDownloaded: read, totalBytes: total);
+            state = state.copyWith(
+              phase: control?.isPaused == true
+                  ? DownloadPhase.paused
+                  : DownloadPhase.downloading,
+              bytesDownloaded: read,
+              totalBytes: total,
+            );
+            currentState = state;
             onStateChanged(state);
           },
           onExtracting: () {
@@ -252,26 +465,45 @@ class QuranDownloadManager {
               stageTitle:
                   'Extracting ${provider.mushafType.defaultTitle} Pages...',
             );
+            currentState = state;
             onStateChanged(state);
           },
         );
+        if (control?.isCancelled == true) {
+          throw const DownloadCancelledException();
+        }
         _fileManager.markMushafImagesComplete(provider);
+        completed.add(MushafBundleStep.images);
       }
 
       if (needAyahInfo) {
         currentStep++;
         var state = DownloadProgressState(
-          phase: DownloadPhase.downloading,
+          phase: control?.isPaused == true
+              ? DownloadPhase.paused
+              : DownloadPhase.downloading,
           stageTitle: 'Downloading Ayah Coordinate Database...',
           stepIndex: currentStep,
           totalSteps: totalSteps,
+          mushafType: provider.mushafType,
+          activeStep: MushafBundleStep.ayahInfo,
+          completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
         );
+        currentState = state;
         onStateChanged(state);
         await downloadAndExtractZip(
           provider.ayahInfoZipUrl,
           _fileManager.getMushafDatabaseDir(provider),
+          control: control,
           onProgress: (read, total) {
-            state = state.copyWith(bytesDownloaded: read, totalBytes: total);
+            state = state.copyWith(
+              phase: control?.isPaused == true
+                  ? DownloadPhase.paused
+                  : DownloadPhase.downloading,
+              bytesDownloaded: read,
+              totalBytes: total,
+            );
+            currentState = state;
             onStateChanged(state);
           },
           onExtracting: () {
@@ -279,40 +511,72 @@ class QuranDownloadManager {
               phase: DownloadPhase.extracting,
               stageTitle: 'Extracting Ayah Coordinate Database...',
             );
+            currentState = state;
             onStateChanged(state);
           },
         );
+        if (control?.isCancelled == true) {
+          throw const DownloadCancelledException();
+        }
+        completed.add(MushafBundleStep.ayahInfo);
       }
 
       if (needArabicDb) {
         currentStep++;
         var state = DownloadProgressState(
-          phase: DownloadPhase.downloading,
+          phase: control?.isPaused == true
+              ? DownloadPhase.paused
+              : DownloadPhase.downloading,
           stageTitle: 'Downloading Arabic Uthmani Text Database...',
           stepIndex: currentStep,
           totalSteps: totalSteps,
+          mushafType: provider.mushafType,
+          activeStep: MushafBundleStep.arabicDb,
+          completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
         );
+        currentState = state;
         onStateChanged(state);
+        void handleArabicProgress(int read, int total) {
+          state = state.copyWith(
+            phase: control?.isPaused == true
+                ? DownloadPhase.paused
+                : DownloadPhase.downloading,
+            bytesDownloaded: read,
+            totalBytes: total,
+          );
+          currentState = state;
+          onStateChanged(state);
+        }
+
+        void handleArabicExtracting() {
+          state = state.copyWith(
+            phase: DownloadPhase.extracting,
+            stageTitle: 'Extracting Arabic Text Database...',
+          );
+          currentState = state;
+          onStateChanged(state);
+        }
+
         try {
           await downloadAndExtractZip(
             provider.arabicDatabaseZipUrl,
             _fileManager.databasesDir,
-            onProgress: (read, total) {
-              state = state.copyWith(bytesDownloaded: read, totalBytes: total);
-              onStateChanged(state);
-            },
-            onExtracting: () {
-              state = state.copyWith(
-                phase: DownloadPhase.extracting,
-                stageTitle: 'Extracting Arabic Text Database...',
-              );
-              onStateChanged(state);
-            },
+            control: control,
+            onProgress: handleArabicProgress,
+            onExtracting: handleArabicExtracting,
           );
+        } on DownloadCancelledException {
+          rethrow;
         } catch (_) {
           const fallbackUrl =
               'https://android.quran.com/data/databases/quran.ar.uthmani.v2.db.zip';
-          await downloadAndExtractZip(fallbackUrl, _fileManager.databasesDir);
+          await downloadAndExtractZip(
+            fallbackUrl,
+            _fileManager.databasesDir,
+            control: control,
+            onProgress: handleArabicProgress,
+            onExtracting: handleArabicExtracting,
+          );
           final extracted = File(
             p.join(_fileManager.databasesDir, 'quran.ar.uthmani.v2.db'),
           );
@@ -321,23 +585,42 @@ class QuranDownloadManager {
             extracted.copySync(expected.path);
           }
         }
+        if (control?.isCancelled == true) {
+          throw const DownloadCancelledException();
+        }
+        completed.add(MushafBundleStep.arabicDb);
       }
 
       onStateChanged(
-        const DownloadProgressState(
+        DownloadProgressState(
           phase: DownloadPhase.completed,
           stageTitle: 'Ready',
+          stepIndex: totalSteps,
+          totalSteps: totalSteps,
+          mushafType: provider.mushafType,
+          completedSteps: const {
+            MushafBundleStep.images,
+            MushafBundleStep.ayahInfo,
+            MushafBundleStep.arabicDb,
+          },
         ),
       );
       return true;
+    } on DownloadCancelledException {
+      onStateChanged(const DownloadProgressState(phase: DownloadPhase.idle));
+      return false;
     } catch (e) {
       onStateChanged(
         DownloadProgressState(
           phase: DownloadPhase.error,
+          mushafType: provider.mushafType,
+          completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
           errorMessage: e.toString(),
         ),
       );
       return false;
+    } finally {
+      control?.onStatePauseChanged = null;
     }
   }
 

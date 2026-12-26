@@ -11,6 +11,7 @@ import 'package:quran/core/data/page_provider.dart';
 import 'package:quran/core/models/quran_models.dart';
 import 'package:quran/data/download/quran_download_manager.dart';
 import 'package:quran/data/storage/quran_file_manager.dart';
+import 'package:quran/state/download_store.dart';
 
 void main() {
   late Directory tempDir;
@@ -107,5 +108,243 @@ void main() {
 
     fileManager.markMushafImagesComplete(provider);
     expect(fileManager.hasAllPageImages(provider), isTrue);
+  });
+
+  group('DownloadProgressState & DownloadStore controls', () {
+    test('progressFraction strictly reflects bytesDownloaded / totalBytes', () {
+      const zero = DownloadProgressState(
+        phase: DownloadPhase.downloading,
+        bytesDownloaded: 0,
+        totalBytes: 63438848,
+      );
+      expect(zero.progressFraction, 0.0);
+
+      // 0.1 MB / 60.5 MB must never round or clamp to full width.
+      const tiny = DownloadProgressState(
+        phase: DownloadPhase.downloading,
+        bytesDownloaded: 104858,
+        totalBytes: 63438848,
+      );
+      expect(tiny.progressFraction, closeTo(104858 / 63438848, 1e-9));
+      expect(tiny.progressFraction, lessThan(0.002));
+
+      const half = DownloadProgressState(
+        phase: DownloadPhase.downloading,
+        bytesDownloaded: 500,
+        totalBytes: 1000,
+      );
+      expect(half.progressFraction, 0.5);
+
+      const full = DownloadProgressState(
+        phase: DownloadPhase.downloading,
+        bytesDownloaded: 1000,
+        totalBytes: 1000,
+      );
+      expect(full.progressFraction, 1.0);
+
+      const unknown = DownloadProgressState(
+        phase: DownloadPhase.downloading,
+        bytesDownloaded: 500,
+        totalBytes: -1,
+      );
+      expect(unknown.progressFraction, 0.0);
+
+      const zeroTotal = DownloadProgressState(
+        phase: DownloadPhase.downloading,
+        bytesDownloaded: 500,
+        totalBytes: 0,
+      );
+      expect(zeroTotal.progressFraction, 0.0);
+    });
+
+    List<int> makeZip(String entryName, List<int> bytes) {
+      final archive = Archive()
+        ..addFile(ArchiveFile(entryName, bytes.length, bytes));
+      return ZipEncoder().encode(archive);
+    }
+
+    test('DownloadStore pauses, resumes, tracks steps, and completes', () async {
+      final madani = PageProviderRegistry.getProvider(MushafType.madani);
+      final imagesZip = makeZip('page001.png', [1, 2, 3, 4]);
+      final ayahZip = makeZip(madani.ayahInfoFileName, List<int>.filled(1500, 1));
+      final arabicZip = makeZip(madani.arabicDatabaseName, List<int>.filled(1500, 2));
+
+      final imagesController = StreamController<List<int>>();
+      final ayahController = StreamController<List<int>>();
+      final arabicController = StreamController<List<int>>();
+
+      final client = MockClient.streaming((request, _) async {
+        final url = request.url.toString();
+        if (url == madani.zipFileUrl) {
+          return http.StreamedResponse(
+            imagesController.stream,
+            200,
+            contentLength: imagesZip.length,
+          );
+        }
+        if (url == madani.ayahInfoZipUrl) {
+          return http.StreamedResponse(
+            ayahController.stream,
+            200,
+            contentLength: ayahZip.length,
+          );
+        }
+        return http.StreamedResponse(
+          arabicController.stream,
+          200,
+          contentLength: arabicZip.length,
+        );
+      });
+
+      final dm = QuranDownloadManager(httpClient: client, fileManager: fileManager);
+      final store = DownloadStore(fileManager: fileManager, downloadManager: dm);
+      addTearDown(store.dispose);
+
+      final future = store.downloadMushafBundle(MushafType.madani);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(store.state.phase, DownloadPhase.downloading);
+      expect(store.state.activeStep, MushafBundleStep.images);
+      expect(store.state.completedSteps, isEmpty);
+
+      final split = imagesZip.length ~/ 2;
+      imagesController.add(imagesZip.sublist(0, split));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(store.state.bytesDownloaded, split);
+      expect(store.state.totalBytes, imagesZip.length);
+
+      // Pause and verify chunks delivered while paused do not complete early.
+      store.pauseDownload();
+      expect(store.state.phase, DownloadPhase.paused);
+      expect(store.state.isBusy, isTrue);
+      imagesController.add(imagesZip.sublist(split));
+      unawaited(imagesController.close());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(store.state.phase, DownloadPhase.paused);
+      expect(store.state.activeStep, MushafBundleStep.images);
+
+      // Resume -> finishes images step and advances to ayahInfo.
+      store.resumeDownload();
+      expect(store.state.phase, DownloadPhase.downloading);
+      for (var i = 0; i < 40 && store.state.activeStep != MushafBundleStep.ayahInfo; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(store.state.activeStep, MushafBundleStep.ayahInfo);
+      expect(store.state.completedSteps, contains(MushafBundleStep.images));
+
+      ayahController.add(ayahZip);
+      await ayahController.close();
+      for (var i = 0; i < 40 && store.state.activeStep != MushafBundleStep.arabicDb; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(store.state.activeStep, MushafBundleStep.arabicDb);
+      expect(
+        store.state.completedSteps,
+        containsAll([MushafBundleStep.images, MushafBundleStep.ayahInfo]),
+      );
+
+      arabicController.add(arabicZip);
+      await arabicController.close();
+
+      final ok = await future;
+      expect(ok, isTrue);
+      expect(store.state.phase, DownloadPhase.completed);
+      expect(
+        store.state.completedSteps,
+        containsAll([
+          MushafBundleStep.images,
+          MushafBundleStep.ayahInfo,
+          MushafBundleStep.arabicDb,
+        ]),
+      );
+      expect(store.isMushafBundleReady(MushafType.madani), isTrue);
+    });
+
+    test('DownloadStore cancels while downloading and while paused without temp leaks',
+        () async {
+      final madani = PageProviderRegistry.getProvider(MushafType.madani);
+      final imagesZip = makeZip('page001.png', [1, 2, 3, 4]);
+      final ayahZip = makeZip(madani.ayahInfoFileName, List<int>.filled(1500, 1));
+      final arabicZip = makeZip(madani.arabicDatabaseName, List<int>.filled(1500, 2));
+
+      var attempt = 0;
+      StreamController<List<int>>? c1;
+      StreamController<List<int>>? c2;
+
+      final client = MockClient.streaming((request, _) async {
+        final url = request.url.toString();
+        if (url == madani.zipFileUrl) {
+          attempt++;
+          if (attempt == 1) {
+            c1 = StreamController<List<int>>();
+            return http.StreamedResponse(c1!.stream, 200, contentLength: 1000);
+          }
+          if (attempt == 2) {
+            c2 = StreamController<List<int>>();
+            return http.StreamedResponse(c2!.stream, 200, contentLength: 1000);
+          }
+          return http.StreamedResponse(
+            Stream.value(Uint8List.fromList(imagesZip)),
+            200,
+            contentLength: imagesZip.length,
+          );
+        }
+        if (url == madani.ayahInfoZipUrl) {
+          return http.StreamedResponse(
+            Stream.value(Uint8List.fromList(ayahZip)),
+            200,
+            contentLength: ayahZip.length,
+          );
+        }
+        return http.StreamedResponse(
+          Stream.value(Uint8List.fromList(arabicZip)),
+          200,
+          contentLength: arabicZip.length,
+        );
+      });
+
+      final dm = QuranDownloadManager(httpClient: client, fileManager: fileManager);
+      final store = DownloadStore(fileManager: fileManager, downloadManager: dm);
+      addTearDown(() async {
+        store.dispose();
+        await c1?.close();
+        await c2?.close();
+      });
+
+      // 1) Cancel while actively downloading.
+      final f1 = store.downloadMushafBundle(MushafType.madani);
+      await Future<void>.delayed(Duration.zero);
+      c1!.add([1, 2, 3]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      store.cancelDownload();
+      expect(await f1, isFalse);
+      expect(store.state.phase, DownloadPhase.idle);
+
+      // 2) Cancel while paused.
+      final f2 = store.downloadMushafBundle(MushafType.madani);
+      await Future<void>.delayed(Duration.zero);
+      c2!.add([4, 5, 6]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      store.pauseDownload();
+      expect(store.state.phase, DownloadPhase.paused);
+      store.cancelDownload();
+      expect(await f2, isFalse);
+      expect(store.state.phase, DownloadPhase.idle);
+
+      // Confirm no leaked .part or .zip temp files remain.
+      final tempFiles = Directory(fileManager.tempDir).existsSync()
+          ? Directory(fileManager.tempDir)
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.part') || f.path.endsWith('.zip'))
+              .toList()
+          : <File>[];
+      expect(tempFiles, isEmpty);
+
+      // 3) Re-download completes cleanly.
+      final ok = await store.downloadMushafBundle(MushafType.madani);
+      expect(ok, isTrue);
+      expect(store.state.phase, DownloadPhase.completed);
+    });
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -12,7 +13,6 @@ import 'package:quran/core/models/quran_models.dart';
 import 'package:quran/ui/app_scope.dart';
 import 'package:quran/ui/dataprompt/quran_data_screen.dart';
 import 'package:quran/ui/home/quran_home_screen.dart';
-import 'package:quran/ui/pageselect/page_select_screen.dart';
 
 class _NoopAudioPlayer implements AudioPlayerAdapter {
   @override
@@ -162,7 +162,7 @@ void main() {
   });
 
   testWidgets(
-      'QuranDataScreen -> PageSelectScreen selecting ready mushaf navigates to QuranHomeScreen',
+      'QuranDataScreen -> M3E Mushaf edition sheet selecting ready mushaf navigates to QuranHomeScreen',
       (tester) async {
     deps.settingsStore.setAppLocaleCode('en');
     // Prepare Warsh bundle on disk so it is already ready.
@@ -190,12 +190,38 @@ void main() {
 
     await tester.tap(find.byType(TextButton));
     await tester.pumpAndSettle();
-    expect(find.byType(PageSelectScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_edition_sheet')), findsOneWidget);
 
     await tester.tap(find.text(MushafType.warsh.defaultTitle));
     await _pumpHome(tester);
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(QuranHomeScreen), findsOneWidget);
     expect(find.byType(QuranDataScreen), findsNothing);
+  });
+
+  testWidgets('QuranApp sets dark status bar icons in Light mode and light icons in Dark mode',
+      (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+    deps.settingsStore.setUiThemeMode(UiThemeMode.light);
+    await tester.pumpWidget(QuranApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    final lightRegion = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>).last,
+    );
+    expect(lightRegion.value.statusBarIconBrightness, Brightness.dark);
+    expect(lightRegion.value.statusBarBrightness, Brightness.light);
+
+    deps.settingsStore.setUiThemeMode(UiThemeMode.dark);
+    await tester.pumpAndSettle();
+
+    final darkRegion = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>).last,
+    );
+    expect(darkRegion.value.statusBarIconBrightness, Brightness.light);
+    expect(darkRegion.value.statusBarBrightness, Brightness.dark);
   });
 }
