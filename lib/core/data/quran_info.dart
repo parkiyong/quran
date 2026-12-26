@@ -95,12 +95,15 @@ class QuranInfo {
   VerseRange getVerseRangeForPage(int page) {
     final bounds = getPageBounds(page);
     final versesInRange =
-        1 + (getAyahId(bounds[0], bounds[1]) - getAyahId(bounds[2], bounds[3])).abs();
+        1 +
+        (getAyahId(bounds.startSura, bounds.startAyah) -
+                getAyahId(bounds.endSura, bounds.endAyah))
+            .abs();
     return VerseRange(
-      startSura: bounds[0],
-      startAyah: bounds[1],
-      endingSura: bounds[2],
-      endingAyah: bounds[3],
+      startSura: bounds.startSura,
+      startAyah: bounds.startAyah,
+      endingSura: bounds.endSura,
+      endingAyah: bounds.endAyah,
       versesInRange: versesInRange,
     );
   }
@@ -110,7 +113,9 @@ class QuranInfo {
     return _pageAyahStart[page - 1];
   }
 
-  List<int> getPageBounds(int inputPage) {
+  ({int startSura, int startAyah, int endSura, int endAyah}) getPageBounds(
+    int inputPage,
+  ) {
     final page = inputPage.clamp(firstPage, numberOfPages);
     final startSura = _pageSuraStart[page - 1];
     final startAyah = _pageAyahStart[page - 1];
@@ -133,7 +138,12 @@ class QuranInfo {
         endAyah = _suraNumAyahs[endSura - 1];
       }
     }
-    return [startSura, startAyah, endSura, endAyah];
+    return (
+      startSura: startSura,
+      startAyah: startAyah,
+      endSura: endSura,
+      endAyah: endAyah,
+    );
   }
 
   int getSuraOnPage(int page) {
@@ -237,9 +247,9 @@ class QuranInfo {
   List<SuraAyah> getAyahsOnPage(int page) {
     if (!isValidPage(page)) return const [];
     final bounds = getPageBounds(page);
-    final end = SuraAyah(bounds[2], bounds[3]);
+    final end = SuraAyah(bounds.endSura, bounds.endAyah);
     final list = <SuraAyah>[];
-    SuraAyah? curr = SuraAyah(bounds[0], bounds[1]);
+    SuraAyah? curr = SuraAyah(bounds.startSura, bounds.startAyah);
     while (curr != null && curr <= end) {
       list.add(curr);
       curr = getNextAyah(curr);

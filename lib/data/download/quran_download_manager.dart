@@ -428,27 +428,32 @@ class QuranDownloadManager {
         throw const DownloadCancelledException();
       }
 
-      if (needImages) {
+      Future<void> runBundleStep({
+        required MushafBundleStep step,
+        required String downloadTitle,
+        required String extractTitle,
+        required Future<void> Function(
+          void Function(int read, int total) onProgress,
+          void Function() onExtracting,
+        ) action,
+      }) async {
         currentStep++;
         var state = DownloadProgressState(
           phase: control?.isPaused == true
               ? DownloadPhase.paused
               : DownloadPhase.downloading,
-          stageTitle:
-              'Downloading ${provider.mushafType.defaultTitle} Page Images...',
+          stageTitle: downloadTitle,
           stepIndex: currentStep,
           totalSteps: totalSteps,
           mushafType: provider.mushafType,
-          activeStep: MushafBundleStep.images,
+          activeStep: step,
           completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
         );
         currentState = state;
         onStateChanged(state);
-        await downloadAndExtractZip(
-          provider.zipFileUrl,
-          _fileManager.getMushafImagesDir(provider),
-          control: control,
-          onProgress: (read, total) {
+
+        await action(
+          (read, total) {
             state = state.copyWith(
               phase: control?.isPaused == true
                   ? DownloadPhase.paused
@@ -459,11 +464,10 @@ class QuranDownloadManager {
             currentState = state;
             onStateChanged(state);
           },
-          onExtracting: () {
+          () {
             state = state.copyWith(
               phase: DownloadPhase.extracting,
-              stageTitle:
-                  'Extracting ${provider.mushafType.defaultTitle} Pages...',
+              stageTitle: extractTitle,
             );
             currentState = state;
             onStateChanged(state);
@@ -472,123 +476,84 @@ class QuranDownloadManager {
         if (control?.isCancelled == true) {
           throw const DownloadCancelledException();
         }
-        _fileManager.markMushafImagesComplete(provider);
-        completed.add(MushafBundleStep.images);
+        completed.add(step);
+      }
+
+      if (needImages) {
+        await runBundleStep(
+          step: MushafBundleStep.images,
+          downloadTitle:
+              'Downloading ${provider.mushafType.defaultTitle} Page Images...',
+          extractTitle:
+              'Extracting ${provider.mushafType.defaultTitle} Pages...',
+          action: (onProgress, onExtracting) async {
+            await downloadAndExtractZip(
+              provider.zipFileUrl,
+              _fileManager.getMushafImagesDir(provider),
+              control: control,
+              onProgress: onProgress,
+              onExtracting: onExtracting,
+            );
+            if (control?.isCancelled != true) {
+              _fileManager.markMushafImagesComplete(provider);
+            }
+          },
+        );
       }
 
       if (needAyahInfo) {
-        currentStep++;
-        var state = DownloadProgressState(
-          phase: control?.isPaused == true
-              ? DownloadPhase.paused
-              : DownloadPhase.downloading,
-          stageTitle: 'Downloading Ayah Coordinate Database...',
-          stepIndex: currentStep,
-          totalSteps: totalSteps,
-          mushafType: provider.mushafType,
-          activeStep: MushafBundleStep.ayahInfo,
-          completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
+        await runBundleStep(
+          step: MushafBundleStep.ayahInfo,
+          downloadTitle: 'Downloading Ayah Coordinate Database...',
+          extractTitle: 'Extracting Ayah Coordinate Database...',
+          action: (onProgress, onExtracting) => downloadAndExtractZip(
+            provider.ayahInfoZipUrl,
+            _fileManager.getMushafDatabaseDir(provider),
+            control: control,
+            onProgress: onProgress,
+            onExtracting: onExtracting,
+          ),
         );
-        currentState = state;
-        onStateChanged(state);
-        await downloadAndExtractZip(
-          provider.ayahInfoZipUrl,
-          _fileManager.getMushafDatabaseDir(provider),
-          control: control,
-          onProgress: (read, total) {
-            state = state.copyWith(
-              phase: control?.isPaused == true
-                  ? DownloadPhase.paused
-                  : DownloadPhase.downloading,
-              bytesDownloaded: read,
-              totalBytes: total,
-            );
-            currentState = state;
-            onStateChanged(state);
-          },
-          onExtracting: () {
-            state = state.copyWith(
-              phase: DownloadPhase.extracting,
-              stageTitle: 'Extracting Ayah Coordinate Database...',
-            );
-            currentState = state;
-            onStateChanged(state);
-          },
-        );
-        if (control?.isCancelled == true) {
-          throw const DownloadCancelledException();
-        }
-        completed.add(MushafBundleStep.ayahInfo);
       }
 
       if (needArabicDb) {
-        currentStep++;
-        var state = DownloadProgressState(
-          phase: control?.isPaused == true
-              ? DownloadPhase.paused
-              : DownloadPhase.downloading,
-          stageTitle: 'Downloading Arabic Uthmani Text Database...',
-          stepIndex: currentStep,
-          totalSteps: totalSteps,
-          mushafType: provider.mushafType,
-          activeStep: MushafBundleStep.arabicDb,
-          completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
+        await runBundleStep(
+          step: MushafBundleStep.arabicDb,
+          downloadTitle: 'Downloading Arabic Uthmani Text Database...',
+          extractTitle: 'Extracting Arabic Text Database...',
+          action: (onProgress, onExtracting) async {
+            try {
+              await downloadAndExtractZip(
+                provider.arabicDatabaseZipUrl,
+                _fileManager.databasesDir,
+                control: control,
+                onProgress: onProgress,
+                onExtracting: onExtracting,
+              );
+            } on DownloadCancelledException {
+              rethrow;
+            } catch (_) {
+              const fallbackUrl =
+                  'https://android.quran.com/data/databases/quran.ar.uthmani.v2.db.zip';
+              await downloadAndExtractZip(
+                fallbackUrl,
+                _fileManager.databasesDir,
+                control: control,
+                onProgress: onProgress,
+                onExtracting: onExtracting,
+              );
+              final extracted = File(
+                p.join(_fileManager.databasesDir, 'quran.ar.uthmani.v2.db'),
+              );
+              final expected = File(
+                _fileManager.getArabicDatabasePath(provider),
+              );
+              if (extracted.existsSync() && !expected.existsSync()) {
+                extracted.copySync(expected.path);
+              }
+            }
+          },
         );
-        currentState = state;
-        onStateChanged(state);
-        void handleArabicProgress(int read, int total) {
-          state = state.copyWith(
-            phase: control?.isPaused == true
-                ? DownloadPhase.paused
-                : DownloadPhase.downloading,
-            bytesDownloaded: read,
-            totalBytes: total,
-          );
-          currentState = state;
-          onStateChanged(state);
-        }
-
-        void handleArabicExtracting() {
-          state = state.copyWith(
-            phase: DownloadPhase.extracting,
-            stageTitle: 'Extracting Arabic Text Database...',
-          );
-          currentState = state;
-          onStateChanged(state);
-        }
-
-        try {
-          await downloadAndExtractZip(
-            provider.arabicDatabaseZipUrl,
-            _fileManager.databasesDir,
-            control: control,
-            onProgress: handleArabicProgress,
-            onExtracting: handleArabicExtracting,
-          );
-        } on DownloadCancelledException {
-          rethrow;
-        } catch (_) {
-          const fallbackUrl =
-              'https://android.quran.com/data/databases/quran.ar.uthmani.v2.db.zip';
-          await downloadAndExtractZip(
-            fallbackUrl,
-            _fileManager.databasesDir,
-            control: control,
-            onProgress: handleArabicProgress,
-            onExtracting: handleArabicExtracting,
-          );
-          final extracted = File(
-            p.join(_fileManager.databasesDir, 'quran.ar.uthmani.v2.db'),
-          );
-          final expected = File(_fileManager.getArabicDatabasePath(provider));
-          if (extracted.existsSync() && !expected.existsSync()) {
-            extracted.copySync(expected.path);
-          }
-        }
-        if (control?.isCancelled == true) {
-          throw const DownloadCancelledException();
-        }
-        completed.add(MushafBundleStep.arabicDb);
       }
 
       onStateChanged(
