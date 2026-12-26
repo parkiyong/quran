@@ -45,6 +45,13 @@ class _NoopAudioPlayer implements AudioPlayerAdapter {
   Future<void> stop() async {}
 }
 
+/// Deterministic pump helper because ContinueReadingHeroCard has a continuously
+/// pulsing badge indicator (and Quick Audio has a repeating equalizer).
+Future<void> _pumpHome(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+}
+
 void main() {
   late Directory tempDir;
   late AppDependencies deps;
@@ -71,7 +78,7 @@ void main() {
 
   Widget buildHome({
     Locale locale = const Locale('en'),
-    ThemeData? theme,
+    UiThemeMode uiThemeMode = UiThemeMode.light,
     void Function(int page, SuraAyah? verse)? onOpenPage,
     VoidCallback? onOpenSearch,
     VoidCallback? onOpenMushafSelector,
@@ -80,311 +87,520 @@ void main() {
     VoidCallback? onOpenSettings,
   }) {
     deps.settingsStore.setAppLocaleCode(locale.languageCode);
+    deps.settingsStore.setUiThemeMode(uiThemeMode);
     return AppScope(
       deps: deps,
-      child: MaterialApp(
-        locale: locale,
-        theme: theme ?? QuranTheme.light,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: QuranHomeScreen(
-          onOpenPage: onOpenPage ?? (_, _) {},
-          onOpenSearch: onOpenSearch ?? () {},
-          onOpenMushafSelector: onOpenMushafSelector ?? () {},
-          onOpenTranslationsManager: onOpenTranslationsManager ?? () {},
-          onOpenAudioManager: onOpenAudioManager ?? () {},
-          onOpenSettings: onOpenSettings ?? () {},
-        ),
+      child: ListenableBuilder(
+        listenable: deps.settingsStore,
+        builder: (context, _) {
+          final mode = switch (deps.settingsStore.settings.uiThemeMode) {
+            UiThemeMode.system => ThemeMode.system,
+            UiThemeMode.light => ThemeMode.light,
+            UiThemeMode.dark => ThemeMode.dark,
+          };
+          return MaterialApp(
+            locale: locale,
+            theme: QuranTheme.light,
+            darkTheme: QuranTheme.dark,
+            themeMode: mode,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: QuranHomeScreen(
+              onOpenPage: onOpenPage ?? (_, _) {},
+              onOpenSearch: onOpenSearch ?? () {},
+              onOpenMushafSelector: onOpenMushafSelector ?? () {},
+              onOpenTranslationsManager: onOpenTranslationsManager ?? () {},
+              onOpenAudioManager: onOpenAudioManager ?? () {},
+              onOpenSettings: onOpenSettings ?? () {},
+            ),
+          );
+        },
       ),
     );
   }
 
   group('SurahSearchHelper', () {
-    test('matches diacritic-stripped Latin names, numbers, pages, and Arabic',
-        () {
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'fatihah'), [1]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'baqarah'), [2]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'ali imran'), [3]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'nisa'), [4]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'yasin'), [36]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, '114'), [114]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, '50'), [3, 50]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, '٥٠'), [3, 50]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'البقرة'), [2]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'الفاتحه'), [1]);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, 'zzzzzz'), isEmpty);
-      expect(SurahSearchHelper.filterSurahs(madaniInfo, ''), hasLength(114));
-    });
-  });
+    test(
+      'matches diacritic-stripped Latin, numbers, pages, Arabic, and revelation filter',
+      () {
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'fatihah'), [1]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'baqarah'), [2]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'ali imran'), [3]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'nisa'), [4]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'yasin'), [36]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, '114'), [114]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, '50'), [3, 50]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, '٥٠'), [3, 50]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'البقرة'), [2]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'الفاتحه'), [1]);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, 'zzzzzz'), isEmpty);
+        expect(SurahSearchHelper.filterSurahs(madaniInfo, ''), hasLength(114));
 
-  testWidgets('Inline search expands, filters Surahs live, resets empty state, and clears',
-      (tester) async {
-    await tester.pumpWidget(buildHome());
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('home_inline_search_input')), findsNothing);
-    expect(find.text('Showing 1–114'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('home_search_button')));
-    await tester.pumpAndSettle();
-
-    final searchField = find.byKey(const ValueKey('home_inline_search_input'));
-    expect(searchField, findsOneWidget);
-
-    await tester.enterText(searchField, 'ali imran');
-    await tester.pumpAndSettle();
-
-    expect(find.text('RESULTS (1)'), findsOneWidget);
-    expect(find.text('Showing 1–1'), findsOneWidget);
-    expect(find.text('Āli-ʿImrān'), findsOneWidget);
-
-    await tester.enterText(searchField, 'no-such-surah');
-    await tester.pumpAndSettle();
-
-    expect(find.text('No Surahs matched “no-such-surah”'), findsOneWidget);
-    await tester.tap(find.text('Reset filter'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('ALL SURAH'.replaceAll('SURAH', 'SURAHS')), findsOneWidget);
-    expect(find.text('Showing 1–114'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('home_search_button')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home_inline_search_input')), findsNothing);
-  });
-
-  testWidgets('Inline jump validates page bounds and navigates on valid page',
-      (tester) async {
-    int? openedPage;
-    SuraAyah? openedVerse;
-
-    await tester.pumpWidget(
-      buildHome(
-        onOpenPage: (p, v) {
-          openedPage = p;
-          openedVerse = v;
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('home_jump_button')));
-    await tester.pumpAndSettle();
-
-    final jumpField = find.byKey(const ValueKey('home_inline_jump_input'));
-    final goButton = find.byKey(const ValueKey('home_inline_jump_go'));
-    expect(jumpField, findsOneWidget);
-
-    await tester.enterText(jumpField, '999');
-    await tester.tap(goButton);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Enter a page from 1 to 604'), findsOneWidget);
-    expect(openedPage, isNull);
-
-    await tester.enterText(jumpField, '50');
-    await tester.tap(goButton);
-    await tester.pumpAndSettle();
-
-    expect(openedPage, 50);
-    expect(openedVerse, isNull);
-    expect(find.byKey(const ValueKey('home_inline_jump_input')), findsNothing);
-  });
-
-  testWidgets('Continue Reading hero card displays active Surah, Ayah range, and recent chips',
-      (tester) async {
-    final opened = <int>[];
-    deps.settingsStore.setLastPage(MushafType.madani, 2);
-    deps.bookmarksStore.recordRecentPage(51);
-    deps.bookmarksStore.recordRecentPage(50);
-    deps.bookmarksStore.recordRecentPage(49);
-    deps.bookmarksStore.recordRecentPage(77);
-    deps.bookmarksStore.recordRecentPage(2);
-
-    await tester.pumpWidget(
-      buildHome(onOpenPage: (p, _) => opened.add(p)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('CONTINUE READING'), findsOneWidget);
-    expect(find.text('Surah Al-Baqarah'), findsOneWidget);
-    expect(find.text('Page 2 • Ayah 1–5'), findsOneWidget);
-    expect(find.text('Recent:'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('home_continue_reading_card')));
-    await tester.pumpAndSettle();
-    expect(opened, [2]);
-
-    await tester.tap(find.text('Page 77').first);
-    await tester.pumpAndSettle();
-    expect(opened, [2, 77]);
-  });
-
-  testWidgets('Segmented pill tabs switch between Surahs, Juz with inline quarters, and Bookmarks',
-      (tester) async {
-    int? openedPage;
-    SuraAyah? openedVerse;
-    final tagId = deps.bookmarksStore.addTag('Favorites');
-    final bmId = deps.bookmarksStore.addOrGetAyahBookmark(2, 255, 42);
-    deps.bookmarksStore.setBookmarkTags(bmId, {tagId});
-    deps.bookmarksStore.togglePageBookmark(75);
-
-    await tester.pumpWidget(
-      buildHome(
-        onOpenPage: (p, v) {
-          openedPage = p;
-          openedVerse = v;
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Verify Surah Arabic calligraphy uses Amiri font and RTL.
-    final fatihahArabicText = tester.widget<Text>(
-      find.text(QuranDisplayData.getSuraArabicName(1)),
-    );
-    expect(fatihahArabicText.textDirection, TextDirection.rtl);
-    expect(fatihahArabicText.style?.fontFamily, QuranTheme.arabicFontFamily);
-
-    // Switch to Juz' tab.
-    await tester.tap(find.text("Juz'"));
-    await tester.pumpAndSettle();
-
-    expect(find.text("JUZ' INDEX"), findsOneWidget);
-    expect(find.text("30 Juz'"), findsOneWidget);
-    expect(find.text("Juz' 1 — Alif-Lām-Mīm"), findsOneWidget);
-
-    final juzArabicText = tester.widget<Text>(find.text(JuzMetadata.getArabicName(1)));
-    expect(juzArabicText.textDirection, TextDirection.rtl);
-    expect(juzArabicText.style?.fontFamily, QuranTheme.arabicFontFamily);
-
-    // Expand Juz' 1 quarters inline.
-    await tester.tap(find.byKey(const ValueKey('juz_expand_1')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Hizb 1, Quarter 1'), findsOneWidget);
-
-    // Tapping Juz' 1 row opens page 1 verse 1:1.
-    await tester.tap(find.text("Juz' 1 — Alif-Lām-Mīm"));
-    await tester.pumpAndSettle();
-    expect(openedPage, 1);
-    expect(openedVerse, const SuraAyah(1, 1));
-
-    // Switch to Bookmarks tab.
-    await tester.tap(find.text('Bookmarks'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('SAVED BOOKMARKS'), findsOneWidget);
-    expect(find.text('2 saved'), findsOneWidget);
-    expect(find.text('Ayah 255'), findsOneWidget);
-    expect(find.text('Page 75'), findsOneWidget);
-
-    // Filter by tag.
-    await tester.tap(find.text('Favorites'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 saved'), findsOneWidget);
-    expect(find.text('Ayah 255'), findsOneWidget);
-    expect(find.text('Page 75'), findsNothing);
-
-    // Delete bookmark via X button.
-    await tester.tap(find.byKey(ValueKey('bookmark_delete_$bmId')));
-    await tester.pumpAndSettle();
-    expect(find.text('No bookmarks yet'), findsOneWidget);
-    expect(deps.bookmarksStore.bookmarks, hasLength(1));
-  });
-
-  testWidgets('Overflow menu displays live bookmark count badge, appearance sheet, and callbacks',
-      (tester) async {
-    deps.bookmarksStore.addOrGetAyahBookmark(2, 255, 42);
-    var mushafCalled = 0;
-    var searchCalled = 0;
-    var translationsCalled = 0;
-    var audioCalled = 0;
-    var settingsCalled = 0;
-
-    await tester.pumpWidget(
-      buildHome(
-        onOpenMushafSelector: () => mushafCalled++,
-        onOpenSearch: () => searchCalled++,
-        onOpenTranslationsManager: () => translationsCalled++,
-        onOpenAudioManager: () => audioCalled++,
-        onOpenSettings: () => settingsCalled++,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    Future<void> pickMenu(String label) async {
-      await tester.tap(find.byKey(const ValueKey('home_menu_button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-    }
-
-    await tester.tap(find.byKey(const ValueKey('home_menu_button')));
-    await tester.pumpAndSettle();
-    expect(find.text('Saved Bookmarks'), findsOneWidget);
-    expect(find.text('1'), findsWidgets);
-    await tester.tap(find.text('Saved Bookmarks'));
-    await tester.pumpAndSettle();
-    expect(find.text('SAVED BOOKMARKS'), findsOneWidget);
-
-    await pickMenu('Madani (1405H)');
-    await pickMenu('Search Quran');
-    await pickMenu('Translations');
-    await pickMenu('Audio Manager');
-    await pickMenu('Settings');
-
-    expect(mushafCalled, 1);
-    expect(searchCalled, 1);
-    expect(translationsCalled, 1);
-    expect(audioCalled, 1);
-    expect(settingsCalled, 1);
-
-    await pickMenu('Appearance: Classic Cream');
-    expect(find.byType(ReaderAppearanceSettings), findsOneWidget);
-  });
-
-  for (final size in const [Size(360, 800), Size(390, 844), Size(768, 1024)]) {
-    for (final locale in const [Locale('en'), Locale('ar')]) {
-      testWidgets(
-          'Zero overflow at ${size.width.toInt()}x${size.height.toInt()} (${locale.languageCode})',
-          (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-
-        deps.settingsStore.setLastPage(MushafType.madani, 2);
-        deps.bookmarksStore.recordRecentPage(51);
-        deps.bookmarksStore.recordRecentPage(50);
-        deps.bookmarksStore.recordRecentPage(49);
-        deps.bookmarksStore.recordRecentPage(77);
-        deps.bookmarksStore.recordRecentPage(2);
-        deps.bookmarksStore.addOrGetAyahBookmark(2, 255, 42);
-
-        await tester.pumpWidget(buildHome(locale: locale));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-
-        await tester.tap(find.byKey(const ValueKey('home_search_button')));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-
-        await tester.tap(find.byKey(const ValueKey('home_jump_button')));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-
-        await tester.tap(find.text(locale.languageCode == 'ar' ? 'الأجزاء' : "Juz'"));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-
-        await tester.tap(
-          find.text(locale.languageCode == 'ar' ? 'العلامات' : 'Bookmarks'),
+        final makkiOnly = SurahSearchHelper.filterSurahs(
+          madaniInfo,
+          '',
+          revelationFilter: SurahRevelationFilter.makki,
         );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      });
+        final madaniOnly = SurahSearchHelper.filterSurahs(
+          madaniInfo,
+          '',
+          revelationFilter: SurahRevelationFilter.madani,
+        );
+        expect(makkiOnly, contains(1));
+        expect(makkiOnly, isNot(contains(2)));
+        expect(madaniOnly, contains(2));
+        expect(madaniOnly, isNot(contains(1)));
+        expect(makkiOnly.length + madaniOnly.length, 114);
+      },
+    );
+  });
+
+  testWidgets(
+    'Pinned frosted SliverAppBar and ThemeMode toggle switch Crisp Daylight and Midnight Aurora',
+    (tester) async {
+      await tester.pumpWidget(buildHome(uiThemeMode: UiThemeMode.light));
+      await _pumpHome(tester);
+
+      expect(find.byType(SliverAppBar), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsWidgets);
+
+      final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(lightScaffold.backgroundColor, const Color(0xFFF5F7F8));
+
+      final brandTitle = tester.widget<Text>(find.text('Quran'));
+      expect(brandTitle.style?.fontFamily, QuranTheme.displayFontFamily);
+
+      await tester.tap(find.byKey(const ValueKey('home_theme_toggle_button')));
+      await _pumpHome(tester);
+
+      expect(deps.settingsStore.settings.uiThemeMode, UiThemeMode.dark);
+      final darkScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(darkScaffold.backgroundColor, const Color(0xFF090D10));
+
+      await tester.tap(find.byKey(const ValueKey('home_theme_toggle_button')));
+      await _pumpHome(tester);
+      expect(deps.settingsStore.settings.uiThemeMode, UiThemeMode.light);
+    },
+  );
+
+  testWidgets(
+    'Inline search, revelation filter pills, empty state, and Reset Filters work',
+    (tester) async {
+      await tester.pumpWidget(buildHome());
+      await _pumpHome(tester);
+
+      expect(
+        find.byKey(const ValueKey('home_inline_search_input')),
+        findsNothing,
+      );
+
+      // Revelation filter pills filter Makki/Madani Surahs.
+      await tester.tap(find.byKey(const ValueKey('home_filter_madani')));
+      await _pumpHome(tester);
+      expect(find.byKey(const ValueKey('surah_card_1')), findsNothing);
+      expect(find.byKey(const ValueKey('surah_card_2')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('home_filter_makki')));
+      await _pumpHome(tester);
+      expect(find.byKey(const ValueKey('surah_card_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('surah_card_2')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('home_filter_all')));
+      await _pumpHome(tester);
+
+      // Expand inline search and filter live.
+      await tester.tap(find.byKey(const ValueKey('home_search_button')));
+      await _pumpHome(tester);
+
+      final searchField = find.byKey(const ValueKey('home_inline_search_input'));
+      expect(searchField, findsOneWidget);
+
+      await tester.enterText(searchField, 'ali imran');
+      await _pumpHome(tester);
+      expect(find.text('Āli-ʿImrān'), findsOneWidget);
+
+      await tester.enterText(searchField, 'no-such-surah');
+      await _pumpHome(tester);
+
+      expect(find.text('No Surahs found'), findsOneWidget);
+      await tester.ensureVisible(find.text('Reset Filters'));
+      await tester.pump();
+      await tester.tap(find.text('Reset Filters'));
+      await _pumpHome(tester);
+
+      expect(find.byKey(const ValueKey('surah_card_1')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('home_search_button')));
+      await _pumpHome(tester);
+      expect(
+        find.byKey(const ValueKey('home_inline_search_input')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'Inline jump validates page bounds, shows SnackBar toast, and navigates on valid page',
+    (tester) async {
+      int? openedPage;
+      SuraAyah? openedVerse;
+
+      await tester.pumpWidget(
+        buildHome(
+          onOpenPage: (p, v) {
+            openedPage = p;
+            openedVerse = v;
+          },
+        ),
+      );
+      await _pumpHome(tester);
+
+      await tester.tap(find.byKey(const ValueKey('home_jump_button')));
+      await _pumpHome(tester);
+
+      final jumpField = find.byKey(const ValueKey('home_inline_jump_input'));
+      final goButton = find.byKey(const ValueKey('home_inline_jump_go'));
+      expect(jumpField, findsOneWidget);
+
+      await tester.enterText(jumpField, '999');
+      await tester.tap(goButton);
+      await _pumpHome(tester);
+
+      expect(find.text('Enter a page from 1 to 604'), findsOneWidget);
+      expect(openedPage, isNull);
+
+      await tester.enterText(jumpField, '50');
+      await tester.tap(goButton);
+      await _pumpHome(tester);
+
+      expect(openedPage, 50);
+      expect(openedVerse, isNull);
+      expect(find.text('Jumped to Page 50'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('home_inline_jump_input')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'Bento Hero adapts between mobile stacked and tablet side-by-side layout and updates on Recent chip tap',
+    (tester) async {
+      // Mobile portrait (~390px)
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      deps.settingsStore.setLastPage(MushafType.madani, 2);
+      deps.bookmarksStore.recordRecentPage(51);
+      deps.bookmarksStore.recordRecentPage(50);
+      deps.bookmarksStore.recordRecentPage(49);
+      deps.bookmarksStore.recordRecentPage(77);
+      deps.bookmarksStore.recordRecentPage(2);
+
+      await tester.pumpWidget(buildHome());
+      await _pumpHome(tester);
+
+      expect(find.text('CONTINUE READING'), findsOneWidget);
+      expect(find.text('Surah Al-Baqarah'), findsOneWidget);
+      expect(find.text("Ayah 1–5 • Juz' 1"), findsOneWidget);
+      expect(find.text('RECENT'), findsOneWidget);
+      expect(find.text('7d streak'), findsOneWidget);
+      expect(find.text('80%'), findsOneWidget);
+      expect(find.text('Daily reading goal'), findsOneWidget);
+      expect(find.text('Tap to listen'), findsOneWidget);
+
+      final heroRectMobile = tester.getRect(
+        find.byType(ContinueReadingHeroCard),
+      );
+      final goalRectMobile = tester.getRect(
+        find.byKey(const ValueKey('home_daily_goal_tile')),
+      );
+      final audioRectMobile = tester.getRect(
+        find.byKey(const ValueKey('home_quick_audio_tile')),
+      );
+
+      // Stacked vertically on mobile, mini tiles side-by-side.
+      expect(goalRectMobile.top, greaterThan(heroRectMobile.bottom - 1));
+      expect((goalRectMobile.top - audioRectMobile.top).abs(), lessThan(2));
+      expect(goalRectMobile.right, lessThan(audioRectMobile.left));
+
+      // Tapping Recent chip dynamically updates hero card state.
+      await tester.tap(find.byKey(const ValueKey('hero_recent_page_77')));
+      await _pumpHome(tester);
+      expect(find.text('Surah An-Nisāʾ'), findsOneWidget);
+
+      // Quick Audio tile toggles playback and equalizer.
+      await tester.tap(find.byKey(const ValueKey('home_quick_audio_tile')));
+      await _pumpHome(tester);
+      expect(find.textContaining('Reciting •'), findsOneWidget);
+      expect(find.byType(AnimatedEqualizerBars), findsOneWidget);
+      expect(find.textContaining('Playing An-Nisāʾ'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('home_quick_audio_tile')));
+      await _pumpHome(tester);
+      expect(find.text('Tap to listen'), findsOneWidget);
+
+      // Tablet/wide (~768px)
+      tester.view.physicalSize = const Size(768, 1024);
+      await _pumpHome(tester);
+
+      final heroRectWide = tester.getRect(find.byType(ContinueReadingHeroCard));
+      final goalRectWide = tester.getRect(
+        find.byKey(const ValueKey('home_daily_goal_tile')),
+      );
+      final audioRectWide = tester.getRect(
+        find.byKey(const ValueKey('home_quick_audio_tile')),
+      );
+
+      // Hero on left (flex: 2), stacked mini tiles on right (flex: 1).
+      expect(heroRectWide.width, greaterThan(goalRectWide.width * 1.6));
+      expect(goalRectWide.left, greaterThan(heroRectWide.right - 1));
+      expect(audioRectWide.top, greaterThan(goalRectWide.bottom - 1));
+
+      // 2-column SliverGrid on wide screens.
+      expect(find.byType(SliverGrid), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Surah cards use Outfit + RTL IBM Plex Sans Arabic, toggle bookmarks, and open Reader Preview sheet',
+    (tester) async {
+      tester.view.physicalSize = const Size(768, 1024);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      int? openedPage;
+      await tester.pumpWidget(
+        buildHome(onOpenPage: (p, _) => openedPage = p),
+      );
+      await _pumpHome(tester);
+
+      // Zero-padded badge & IBM Plex Sans Arabic RTL title.
+      expect(find.text('01'), findsOneWidget);
+      expect(find.text('02'), findsOneWidget);
+
+      final fatihahArabicText = tester.widget<Text>(
+        find.text(QuranDisplayData.getSuraArabicName(1)),
+      );
+      expect(fatihahArabicText.textDirection, TextDirection.rtl);
+      expect(
+        fatihahArabicText.style?.fontFamily,
+        QuranTheme.arabicUiFontFamily,
+      );
+
+      final fatihahLatin = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('surah_card_1')),
+          matching: find.text('Al-Fātihah'),
+        ),
+      );
+      expect(fatihahLatin.style?.fontFamily, QuranTheme.displayFontFamily);
+
+      // Toggle bookmark on Surah 2 -> Saved (1).
+      expect(find.text('Saved (0)'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('surah_bookmark_2')));
+      await _pumpHome(tester);
+      expect(find.text('Saved (1)'), findsOneWidget);
+      expect(find.text('Saved to bookmarks'), findsOneWidget);
+
+      // Open Reader Preview bottom sheet by tapping Surah 1 card.
+      await tester.tap(find.byKey(const ValueKey('surah_card_1')));
+      await _pumpHome(tester);
+
+      expect(find.byKey(const ValueKey('surah_preview_sheet')), findsOneWidget);
+      expect(find.textContaining('All praise is due to Allah'), findsOneWidget);
+      expect(find.text('Listen to Recitation'), findsOneWidget);
+
+      // Bookmark live toggle inside preview sheet.
+      await tester.tap(find.byKey(const ValueKey('preview_sheet_bookmark')));
+      await _pumpHome(tester);
+      expect(find.text('Bookmarked'), findsOneWidget);
+      expect(find.text('Saved (2)'), findsOneWidget);
+
+      // Listen button starts Quick Audio and closes sheet.
+      await tester.tap(find.byKey(const ValueKey('preview_sheet_listen')));
+      await _pumpHome(tester);
+      expect(find.byKey(const ValueKey('surah_preview_sheet')), findsNothing);
+      expect(find.text('Reciting Surah Al-Fātihah'), findsOneWidget);
+
+      // Resume button opens preview sheet, Open Reader triggers navigation callback.
+      await tester.tap(find.byKey(const ValueKey('home_continue_reading_card')));
+      await _pumpHome(tester);
+      expect(find.byKey(const ValueKey('surah_preview_sheet')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('preview_sheet_open_reader')));
+      await _pumpHome(tester);
+      expect(openedPage, 1);
+    },
+  );
+
+  testWidgets(
+    'Tabs switch between Surahs, Juz with inline quarters, and Saved with tags',
+    (tester) async {
+      int? openedPage;
+      SuraAyah? openedVerse;
+      final tagId = deps.bookmarksStore.addTag('Favorites');
+      final bmId = deps.bookmarksStore.addOrGetAyahBookmark(2, 255, 42);
+      deps.bookmarksStore.setBookmarkTags(bmId, {tagId});
+      deps.bookmarksStore.togglePageBookmark(75);
+
+      await tester.pumpWidget(
+        buildHome(
+          onOpenPage: (p, v) {
+            openedPage = p;
+            openedVerse = v;
+          },
+        ),
+      );
+      await _pumpHome(tester);
+
+      // Switch to Juz' tab.
+      await tester.tap(find.byKey(const ValueKey('home_tab_juz')));
+      await _pumpHome(tester);
+
+      expect(find.text("Juz' 1 — Alif-Lām-Mīm"), findsOneWidget);
+      final juzArabicText = tester.widget<Text>(
+        find.text(JuzMetadata.getArabicName(1)),
+      );
+      expect(juzArabicText.textDirection, TextDirection.rtl);
+      expect(juzArabicText.style?.fontFamily, QuranTheme.arabicUiFontFamily);
+
+      // Expand Juz' 1 quarters inline.
+      await tester.tap(find.byKey(const ValueKey('juz_expand_1')));
+      await _pumpHome(tester);
+      expect(find.textContaining('Hizb 1, Quarter 1'), findsOneWidget);
+
+      // Tapping Juz' 1 card opens page 1 verse 1:1.
+      await tester.tap(find.byKey(const ValueKey('juz_card_1')));
+      await _pumpHome(tester);
+      expect(openedPage, 1);
+      expect(openedVerse, const SuraAyah(1, 1));
+
+      // Switch to Saved (2) tab.
+      await tester.tap(find.byKey(const ValueKey('home_tab_saved')));
+      await _pumpHome(tester);
+
+      expect(find.text('Saved (2)'), findsOneWidget);
+      expect(find.textContaining('Ayah 255'), findsOneWidget);
+      expect(find.textContaining('Page 75'), findsOneWidget);
+
+      // Filter by tag.
+      await tester.tap(find.text('Favorites'));
+      await _pumpHome(tester);
+      expect(find.textContaining('Ayah 255'), findsOneWidget);
+      expect(find.textContaining('Page 75'), findsNothing);
+
+      // Delete bookmark.
+      await tester.tap(find.byKey(ValueKey('bookmark_delete_$bmId')));
+      await _pumpHome(tester);
+      expect(find.text('No saved Surahs yet'), findsOneWidget);
+      expect(deps.bookmarksStore.bookmarks, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'Overflow menu preserves all 7 actions, live count badge, and appearance sheet',
+    (tester) async {
+      deps.bookmarksStore.addOrGetAyahBookmark(2, 255, 42);
+      var mushafCalled = 0;
+      var searchCalled = 0;
+      var translationsCalled = 0;
+      var audioCalled = 0;
+      var settingsCalled = 0;
+
+      await tester.pumpWidget(
+        buildHome(
+          onOpenMushafSelector: () => mushafCalled++,
+          onOpenSearch: () => searchCalled++,
+          onOpenTranslationsManager: () => translationsCalled++,
+          onOpenAudioManager: () => audioCalled++,
+          onOpenSettings: () => settingsCalled++,
+        ),
+      );
+      await _pumpHome(tester);
+
+      Future<void> pickMenu(String label) async {
+        await tester.tap(find.byKey(const ValueKey('home_menu_button')));
+        await _pumpHome(tester);
+        await tester.tap(find.text(label));
+        await _pumpHome(tester);
+      }
+
+      await tester.tap(find.byKey(const ValueKey('home_menu_button')));
+      await _pumpHome(tester);
+      expect(find.text('Saved Bookmarks'), findsOneWidget);
+      expect(find.text('1'), findsWidgets);
+      await tester.tap(find.text('Saved Bookmarks'));
+      await _pumpHome(tester);
+      expect(find.textContaining('Ayah 255'), findsOneWidget);
+
+      await pickMenu('Madani (1405H)');
+      await pickMenu('Search Quran');
+      await pickMenu('Translations');
+      await pickMenu('Audio Manager');
+      await pickMenu('Settings');
+
+      expect(mushafCalled, 1);
+      expect(searchCalled, 1);
+      expect(translationsCalled, 1);
+      expect(audioCalled, 1);
+      expect(settingsCalled, 1);
+
+      await pickMenu('Appearance: Classic Cream');
+      expect(find.byType(ReaderAppearanceSettings), findsOneWidget);
+    },
+  );
+
+  for (final size in const [
+    Size(360, 800),
+    Size(390, 844),
+    Size(768, 1024),
+    Size(1024, 768),
+  ]) {
+    for (final locale in const [Locale('en'), Locale('ar')]) {
+      for (final mode in const [UiThemeMode.light, UiThemeMode.dark]) {
+        testWidgets(
+          'Zero overflow at ${size.width.toInt()}x${size.height.toInt()} (${locale.languageCode}, ${mode.id})',
+          (tester) async {
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+
+            deps.settingsStore.setLastPage(MushafType.madani, 2);
+            deps.bookmarksStore.recordRecentPage(51);
+            deps.bookmarksStore.recordRecentPage(50);
+            deps.bookmarksStore.recordRecentPage(49);
+            deps.bookmarksStore.recordRecentPage(77);
+            deps.bookmarksStore.recordRecentPage(2);
+            deps.bookmarksStore.addOrGetAyahBookmark(2, 255, 42);
+
+            await tester.pumpWidget(
+              buildHome(locale: locale, uiThemeMode: mode),
+            );
+            await _pumpHome(tester);
+            expect(tester.takeException(), isNull);
+
+            await tester.tap(find.byKey(const ValueKey('home_search_button')));
+            await _pumpHome(tester);
+            expect(tester.takeException(), isNull);
+
+            await tester.tap(find.byKey(const ValueKey('home_jump_button')));
+            await _pumpHome(tester);
+            expect(tester.takeException(), isNull);
+
+            await tester.tap(find.byKey(const ValueKey('home_tab_juz')));
+            await _pumpHome(tester);
+            expect(tester.takeException(), isNull);
+
+            await tester.tap(find.byKey(const ValueKey('home_tab_saved')));
+            await _pumpHome(tester);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
     }
   }
 }

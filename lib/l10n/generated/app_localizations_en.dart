@@ -658,4 +658,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogUpToDateToast => 'Translation catalog is up to date';
+
+  @override
+  String get resume => 'Resume';
+
+  @override
+  String percentComplete(int percent) {
+    return '$percent% complete';
+  }
+
+  @override
+  String get recentShortLabel => 'Recent';
+
+  @override
+  String streakDays(int days) {
+    return '${days}d streak';
+  }
+
+  @override
+  String get dailyReadingGoal => 'Daily reading goal';
+
+  @override
+  String minutesGoal(int minutes) {
+    return '/ $minutes min';
+  }
+
+  @override
+  String get tapToListen => 'Tap to listen';
+
+  @override
+  String recitingWithQari(String qari) {
+    return 'Reciting • $qari';
+  }
+
+  @override
+  String savedTabCount(int count) {
+    return 'Saved ($count)';
+  }
+
+  @override
+  String get noSurahsFoundTitle => 'No Surahs found';
+
+  @override
+  String get noSurahsFoundSubtitle =>
+      'Try clearing your search or switching the filter.';
+
+  @override
+  String get noSavedSurahsYet => 'No saved Surahs yet';
+
+  @override
+  String get noSavedSurahsSubtitle =>
+      'Tap the bookmark icon on any Surah card to save it here.';
+
+  @override
+  String get savedToBookmarksToast => 'Saved to bookmarks';
+
+  @override
+  String get removedFromBookmarksToast => 'Removed from bookmarks';
+
+  @override
+  String get bookmarkedLabel => 'Bookmarked';
+
+  @override
+  String get listenToRecitation => 'Listen to Recitation';
+
+  @override
+  String get openFullReader => 'Open Reader';
+
+  @override
+  String jumpedToPageToast(int page) {
+    return 'Jumped to Page $page';
+  }
+
+  @override
+  String loadedJuzToast(int juz, int page) {
+    return 'Loaded Juz\' $juz (Page $page)';
+  }
+
+  @override
+  String playingRecitationToast(String surah, String qari) {
+    return 'Playing $surah • $qari';
+  }
+
+  @override
+  String get audioPausedToast => 'Audio paused';
+
+  @override
+  String recitingSurahToast(String surah) {
+    return 'Reciting Surah $surah';
+  }
 }
