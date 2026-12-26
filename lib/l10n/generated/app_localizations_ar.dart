@@ -750,4 +750,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String recitingSurahToast(String surah) {
     return 'تلاوة سورة $surah';
   }
+
+  @override
+  String openPageAction(int page) {
+    return 'فتح صفحة $page';
+  }
+
+  @override
+  String get quickActionsTooltip => 'إجراءات سريعة';
+
+  @override
+  String get recentPagesTooltip => 'الصفحات الأخيرة';
 }

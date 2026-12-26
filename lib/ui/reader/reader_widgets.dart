@@ -7,6 +7,7 @@ import '../../core/data/quran_display_data.dart';
 import '../../core/models/quran_models.dart';
 import '../home/home_widgets.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../theme/quran_theme.dart';
 
 /// Sticky frosted translucent top app bar for the Surah Reader.
@@ -121,94 +122,61 @@ class ReaderTopBar extends StatelessWidget {
                         const SizedBox(width: 8),
                         CompositedTransformTarget(
                           link: appearanceLink,
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              color: palette.surface,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: palette.border),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: palette.cardShadow,
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _PillClusterButton(
-                                  key: const ValueKey(
-                                    'reader_view_mode_button',
-                                  ),
-                                  tooltip: viewModeTooltip,
-                                  backgroundColor: isViewModeActive
-                                      ? palette.accent
-                                      : Colors.transparent,
-                                  hoverColor: palette.subtleSurface,
-                                  onPressed: onToggleViewMode,
-                                  child:
-                                      viewMode ==
-                                          ReaderViewMode
-                                              .splitMushafAndTranslation
-                                      ? Icon(
-                                          Icons.vertical_split_rounded,
-                                          size: 18,
-                                          color: isViewModeActive
-                                              ? Colors.white
-                                              : palette.textSecondary,
-                                        )
-                                      : BookOpenIcon(
-                                          size: 17,
-                                          strokeWidth: 2.0,
-                                          color: isViewModeActive
-                                              ? Colors.white
-                                              : palette.textSecondary,
-                                        ),
-                                ),
-                                const SizedBox(width: 2),
-                                _PillClusterButton(
-                                  key: const ValueKey('reader_bookmark_button'),
-                                  tooltip: l10n.bookmarks,
-                                  backgroundColor: isBookmarked
-                                      ? palette.accent.withValues(alpha: 0.15)
-                                      : Colors.transparent,
-                                  hoverColor: palette.subtleSurface,
-                                  onPressed: onToggleBookmark,
-                                  child: Icon(
-                                    isBookmarked
-                                        ? Icons.bookmark_rounded
-                                        : Icons.bookmark_border_rounded,
-                                    size: 18,
-                                    color: isBookmarked
-                                        ? palette.accentDark
-                                        : palette.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                _PillClusterButton(
-                                  key: const ValueKey('reader_theme_button'),
-                                  tooltip: l10n.pageTheme,
-                                  backgroundColor: isAppearanceOpen
-                                      ? (isDarkUi
+                          child: ConnectedButtonGroup(
+                            palette: palette,
+                            variant: ConnectedButtonVariant.tonal,
+                            items: [
+                              ConnectedButtonItem(
+                                key: const ValueKey('reader_view_mode_button'),
+                                tooltip: viewModeTooltip,
+                                width: 42,
+                                minHeight: 40,
+                                active: isViewModeActive,
+                                onTap: onToggleViewMode,
+                                child:
+                                    viewMode ==
+                                        ReaderViewMode
+                                            .splitMushafAndTranslation
+                                    ? Icon(
+                                        Icons.vertical_split_rounded,
+                                        size: 18,
+                                        color: isViewModeActive
                                             ? Colors.white
-                                            : const Color(0xFF0F172A))
-                                      : Colors.transparent,
-                                  hoverColor: palette.subtleSurface,
-                                  onPressed: onToggleAppearance,
-                                  child: Icon(
-                                    Icons.palette_outlined,
-                                    size: 18,
-                                    color: isAppearanceOpen
-                                        ? (isDarkUi
-                                              ? const Color(0xFF0F172A)
-                                              : Colors.white)
-                                        : palette.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
+                                            : palette.textSecondary,
+                                      )
+                                    : BookOpenIcon(
+                                        size: 17,
+                                        strokeWidth: 2.0,
+                                        color: isViewModeActive
+                                            ? Colors.white
+                                            : palette.textSecondary,
+                                      ),
+                              ),
+                              ConnectedButtonItem(
+                                key: const ValueKey('reader_bookmark_button'),
+                                tooltip: l10n.bookmarks,
+                                width: 42,
+                                minHeight: 40,
+                                active: isBookmarked,
+                                icon: isBookmarked
+                                    ? Icons.bookmark_rounded
+                                    : Icons.bookmark_border_rounded,
+                                iconSize: 18,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onToggleBookmark,
+                              ),
+                              ConnectedButtonItem(
+                                key: const ValueKey('reader_theme_button'),
+                                tooltip: l10n.pageTheme,
+                                width: 42,
+                                minHeight: 40,
+                                active: isAppearanceOpen,
+                                icon: Icons.palette_outlined,
+                                iconSize: 18,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onToggleAppearance,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -269,40 +237,6 @@ class _CircularBackButton extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PillClusterButton extends StatelessWidget {
-  const _PillClusterButton({
-    super.key,
-    required this.tooltip,
-    required this.backgroundColor,
-    required this.hoverColor,
-    required this.onPressed,
-    required this.child,
-  });
-
-  final String tooltip;
-  final Color backgroundColor;
-  final Color hoverColor;
-  final VoidCallback onPressed;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: backgroundColor,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          hoverColor: hoverColor,
-          child: SizedBox(width: 40, height: 40, child: Center(child: child)),
         ),
       ),
     );
@@ -468,29 +402,41 @@ class ReaderAppearancePopover extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    l10n.scriptSize,
-                    style: TextStyle(
-                      fontFamily: QuranTheme.uiFontFamily,
-                      fontFamilyFallback: QuranTheme.uiFontFallback,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: palette.textSecondary,
+                  Flexible(
+                    child: Text(
+                      l10n.scriptSize,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: QuranTheme.uiFontFamily,
+                        fontFamilyFallback: QuranTheme.uiFontFallback,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textSecondary,
+                      ),
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _FontStepButton(
+                  const SizedBox(width: 8),
+                  ConnectedButtonGroup(
+                    palette: palette,
+                    variant: ConnectedButtonVariant.tonal,
+                    items: [
+                      ConnectedButtonItem(
                         key: const ValueKey('reader_font_decrease'),
-                        label: 'A-',
                         tooltip: l10n.decreaseFontSize,
-                        palette: palette,
+                        label: 'A-',
+                        width: 44,
+                        minHeight: 40,
+                        padding: EdgeInsets.zero,
                         enabled: arabicFontSize > 14,
                         onTap: onDecreaseFontSize,
                       ),
-                      SizedBox(
-                        width: 32,
+                      ConnectedButtonItem(
+                        width: 44,
+                        minHeight: 40,
+                        enabled: false,
+                        padding: EdgeInsets.zero,
+                        inactiveBackgroundColor: palette.segmentedActiveBg,
                         child: Text(
                           '${arabicFontSize.round()}',
                           key: const ValueKey('reader_font_size_value'),
@@ -504,11 +450,13 @@ class ReaderAppearancePopover extends StatelessWidget {
                           ),
                         ),
                       ),
-                      _FontStepButton(
+                      ConnectedButtonItem(
                         key: const ValueKey('reader_font_increase'),
-                        label: 'A+',
                         tooltip: l10n.increaseFontSize,
-                        palette: palette,
+                        label: 'A+',
+                        width: 44,
+                        minHeight: 40,
+                        padding: EdgeInsets.zero,
                         enabled: arabicFontSize < 48,
                         onTap: onIncreaseFontSize,
                       ),
@@ -597,60 +545,6 @@ class _ThemeSwatchButton extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FontStepButton extends StatelessWidget {
-  const _FontStepButton({
-    super.key,
-    required this.label,
-    required this.tooltip,
-    required this.palette,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String label;
-  final String tooltip;
-  final QuranReaderPalette palette;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(999),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Center(
-            child: Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: palette.subtleSurface,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: QuranTheme.uiFontFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: enabled
-                      ? palette.textPrimary
-                      : palette.textMuted.withValues(alpha: 0.45),
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -777,21 +671,25 @@ class AyahEndBadge extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4),
       constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: isActive ? activeColor : inactiveBgColor,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: QuranTheme.uiFontFamily,
-          fontFamilyFallback: QuranTheme.uiFontFallback,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: isActive ? Colors.white : inactiveTextColor,
-          height: 1.6,
+      child: Center(
+        widthFactor: 1.0,
+        heightFactor: 1.0,
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: QuranTheme.uiFontFamily,
+            fontFamilyFallback: QuranTheme.uiFontFallback,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: isActive ? Colors.white : inactiveTextColor,
+            height: 1.05,
+          ),
         ),
       ),
     );
@@ -894,61 +792,82 @@ class GlassAyahActionBar extends StatelessWidget {
                           ),
                         ),
                         Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _ActionBarIconButton(
-                                  tooltip: l10n.playFromHere,
-                                  icon: Icons.play_arrow_rounded,
-                                  color: palette.accentDark,
-                                  onPressed: onPlay,
-                                ),
-                                _ActionBarIconButton(
-                                  key: const ValueKey('ayah_bookmark_button'),
-                                  tooltip: l10n.bookmarks,
-                                  icon: isBookmarked
-                                      ? Icons.bookmark_rounded
-                                      : Icons.bookmark_border_rounded,
-                                  color: isBookmarked
-                                      ? palette.accentDark
-                                      : palette.textSecondary,
-                                  onPressed: onToggleBookmark,
-                                ),
-                                _ActionBarIconButton(
-                                  tooltip: l10n.tagAyah,
-                                  icon: Icons.label_outline_rounded,
-                                  color: palette.textSecondary,
-                                  onPressed: onTag,
-                                ),
-                                _ActionBarIconButton(
-                                  tooltip: l10n.quickTranslation,
-                                  icon: Icons.translate_rounded,
-                                  color: palette.textSecondary,
-                                  onPressed: onTranslation,
-                                ),
-                                _ActionBarIconButton(
-                                  tooltip: l10n.copyAyah,
-                                  icon: Icons.copy_rounded,
-                                  color: palette.textSecondary,
-                                  onPressed: onCopy,
-                                ),
-                                _ActionBarIconButton(
-                                  tooltip: l10n.shareText,
-                                  icon: Icons.share_rounded,
-                                  color: palette.textSecondary,
-                                  onPressed: onShareText,
-                                ),
-                                _ActionBarIconButton(
-                                  tooltip: l10n.shareImage,
-                                  icon: Icons.image_outlined,
-                                  color: palette.textSecondary,
-                                  onPressed: onShareImage,
-                                ),
-                              ],
-                            ),
+                          child: ConnectedButtonGroup(
+                            scrollable: true,
+                            variant: ConnectedButtonVariant.tonal,
+                            palette: palette,
+                            items: [
+                              ConnectedButtonItem(
+                                tooltip: l10n.playFromHere,
+                                icon: Icons.play_arrow_rounded,
+                                iconSize: 20,
+                                width: 40,
+                                minHeight: 40,
+                                inactiveForegroundColor: palette.accentDark,
+                                onTap: onPlay,
+                              ),
+                              ConnectedButtonItem(
+                                key: const ValueKey('ayah_bookmark_button'),
+                                tooltip: l10n.bookmarks,
+                                icon: isBookmarked
+                                    ? Icons.bookmark_rounded
+                                    : Icons.bookmark_border_rounded,
+                                iconSize: 19,
+                                width: 40,
+                                minHeight: 40,
+                                active: isBookmarked,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onToggleBookmark,
+                              ),
+                              ConnectedButtonItem(
+                                tooltip: l10n.tagAyah,
+                                icon: Icons.label_outline_rounded,
+                                iconSize: 19,
+                                width: 40,
+                                minHeight: 40,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onTag,
+                              ),
+                              ConnectedButtonItem(
+                                tooltip: l10n.quickTranslation,
+                                icon: Icons.translate_rounded,
+                                iconSize: 19,
+                                width: 40,
+                                minHeight: 40,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onTranslation,
+                              ),
+                              ConnectedButtonItem(
+                                tooltip: l10n.copyAyah,
+                                icon: Icons.copy_rounded,
+                                iconSize: 19,
+                                width: 40,
+                                minHeight: 40,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onCopy,
+                              ),
+                              ConnectedButtonItem(
+                                tooltip: l10n.shareText,
+                                icon: Icons.share_rounded,
+                                iconSize: 19,
+                                width: 40,
+                                minHeight: 40,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onShareText,
+                              ),
+                              ConnectedButtonItem(
+                                tooltip: l10n.shareImage,
+                                icon: Icons.image_outlined,
+                                iconSize: 19,
+                                width: 40,
+                                minHeight: 40,
+                                inactiveForegroundColor: palette.textSecondary,
+                                onTap: onShareImage,
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(width: 4),
                         _ActionBarIconButton(
                           tooltip: l10n.close,
                           icon: Icons.close_rounded,
@@ -970,7 +889,6 @@ class GlassAyahActionBar extends StatelessWidget {
 
 class _ActionBarIconButton extends StatelessWidget {
   const _ActionBarIconButton({
-    super.key,
     required this.tooltip,
     required this.icon,
     required this.color,

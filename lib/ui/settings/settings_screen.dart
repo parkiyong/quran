@@ -8,6 +8,7 @@ import '../../data/download/quran_download_manager.dart';
 import '../app_scope.dart';
 import '../home/home_widgets.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../reader/reader_widgets.dart';
 import '../theme/quran_theme.dart';
 import 'reader_appearance_settings.dart';
@@ -160,51 +161,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             leadingIcon: Icons.language_rounded,
                             palette: palette,
                           ),
-                          SettingsBentoCard(
+                          ConnectedButtonGroup(
+                            variant: ConnectedButtonVariant.surface,
+                            expand: true,
                             palette: palette,
-                            padding: const EdgeInsets.all(8),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _LanguagePillButton(
-                                    key: const ValueKey('settings_lang_system'),
-                                    label: l10n.languageSystem,
-                                    selected: s.appLocaleCode == null,
-                                    isArabic: false,
-                                    isWide: isWide,
-                                    palette: palette,
-                                    onTap: () => deps.settingsStore
-                                        .setAppLocaleCode(null),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: _LanguagePillButton(
-                                    key: const ValueKey('settings_lang_en'),
-                                    label: l10n.languageEnglish,
-                                    selected: s.appLocaleCode == 'en',
-                                    isArabic: false,
-                                    isWide: isWide,
-                                    palette: palette,
-                                    onTap: () => deps.settingsStore
-                                        .setAppLocaleCode('en'),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: _LanguagePillButton(
-                                    key: const ValueKey('settings_lang_ar'),
-                                    label: l10n.languageArabic,
-                                    selected: s.appLocaleCode == 'ar',
-                                    isArabic: true,
-                                    isWide: isWide,
-                                    palette: palette,
-                                    onTap: () => deps.settingsStore
-                                        .setAppLocaleCode('ar'),
-                                  ),
-                                ),
-                              ],
-                            ),
+                            items: [
+                              ConnectedButtonItem(
+                                key: const ValueKey('settings_lang_system'),
+                                label: l10n.languageSystem,
+                                active: s.appLocaleCode == null,
+                                minHeight: 44,
+                                showActiveCheck: true,
+                                onTap: () =>
+                                    deps.settingsStore.setAppLocaleCode(null),
+                              ),
+                              ConnectedButtonItem(
+                                key: const ValueKey('settings_lang_en'),
+                                label: l10n.languageEnglish,
+                                active: s.appLocaleCode == 'en',
+                                minHeight: 44,
+                                showActiveCheck: true,
+                                onTap: () =>
+                                    deps.settingsStore.setAppLocaleCode('en'),
+                              ),
+                              ConnectedButtonItem(
+                                key: const ValueKey('settings_lang_ar'),
+                                label: l10n.languageArabic,
+                                active: s.appLocaleCode == 'ar',
+                                minHeight: 44,
+                                showActiveCheck: true,
+                                isArabicLabel: true,
+                                onTap: () =>
+                                    deps.settingsStore.setAppLocaleCode('ar'),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 24),
 
@@ -243,146 +233,135 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                           ),
-                          SettingsBentoCard(
-                            palette: palette,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                // Live Interactive Verse Preview Box
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    isWide ? 20 : 16,
-                                    isWide ? 20 : 16,
-                                    isWide ? 20 : 16,
-                                    isWide ? 12 : 8,
-                                  ),
-                                  child: AnimatedContainer(
-                                    key: const ValueKey(
-                                      'settings_verse_preview_box',
-                                    ),
-                                    duration: const Duration(milliseconds: 250),
-                                    curve: Curves.easeOutCubic,
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: paper.backgroundColor,
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: paper.borderColor,
+                          SegmentedListGroup(
+                            children: [
+                              SegmentedListItem(
+                                index: 0,
+                                total: 2,
+                                palette: palette,
+                                padding: EdgeInsets.all(isWide ? 20 : 16),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    // Live Interactive Verse Preview Box
+                                    AnimatedContainer(
+                                      key: const ValueKey(
+                                        'settings_verse_preview_box',
                                       ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        if (s.showArabicInTranslation) ...[
+                                      duration: const Duration(
+                                        milliseconds: 250,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: paper.backgroundColor,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: paper.borderColor,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (s.showArabicInTranslation) ...[
+                                            Text(
+                                              _sampleArabicVerse,
+                                              key: const ValueKey(
+                                                'settings_preview_arabic',
+                                              ),
+                                              textDirection: TextDirection.rtl,
+                                              textAlign: TextAlign.right,
+                                              style: QuranTheme.arabicUiStyle(
+                                                fontSize: s.arabicFontSize,
+                                                height: 1.9,
+                                                fontWeight: FontWeight.w600,
+                                                color: paper.textColor,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                          ],
                                           Text(
-                                            _sampleArabicVerse,
+                                            _sampleTranslationVerse,
                                             key: const ValueKey(
-                                              'settings_preview_arabic',
+                                              'settings_preview_translation',
                                             ),
-                                            textDirection: TextDirection.rtl,
-                                            textAlign: TextAlign.right,
-                                            style: QuranTheme.arabicUiStyle(
-                                              fontSize: s.arabicFontSize,
-                                              height: 1.9,
-                                              fontWeight: FontWeight.w600,
-                                              color: paper.textColor,
+                                            textDirection: TextDirection.ltr,
+                                            textAlign: TextAlign.left,
+                                            style: TextStyle(
+                                              fontFamily:
+                                                  QuranTheme.uiFontFamily,
+                                              fontFamilyFallback:
+                                                  QuranTheme.uiFontFallback,
+                                              fontSize: s.translationFontSize,
+                                              height: 1.55,
+                                              fontWeight: FontWeight.w500,
+                                              color: paper.textColor.withValues(
+                                                alpha: 0.85,
+                                              ),
                                             ),
                                           ),
-                                          const SizedBox(height: 8),
                                         ],
-                                        Text(
-                                          _sampleTranslationVerse,
-                                          key: const ValueKey(
-                                            'settings_preview_translation',
-                                          ),
-                                          textDirection: TextDirection.ltr,
-                                          textAlign: TextAlign.left,
-                                          style: TextStyle(
-                                            fontFamily: QuranTheme.uiFontFamily,
-                                            fontFamilyFallback:
-                                                QuranTheme.uiFontFallback,
-                                            fontSize: s.translationFontSize,
-                                            height: 1.55,
-                                            fontWeight: FontWeight.w500,
-                                            color: paper.textColor.withValues(
-                                              alpha: 0.85,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                // Font size sliders
-                                Padding(
-                                  padding: EdgeInsets.all(isWide ? 20 : 16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      SettingsEmeraldSlider(
-                                        sliderKey: const ValueKey(
-                                          'settings_arabic_font_slider',
-                                        ),
-                                        badgeKey: const ValueKey(
-                                          'settings_arabic_font_badge',
-                                        ),
-                                        label: l10n.arabicFontSizeLabel,
-                                        badgeValue: s.arabicFontSize.round(),
-                                        value: s.arabicFontSize.clamp(
-                                          14.0,
-                                          36.0,
-                                        ),
-                                        min: 14,
-                                        max: 36,
-                                        divisions: 22,
-                                        palette: palette,
-                                        isDarkUi: isDarkUi,
-                                        onChanged: (v) =>
-                                            deps.settingsStore.setFontSizes(
-                                              arabicSize: v.roundToDouble(),
-                                              translationSize:
-                                                  s.translationFontSize,
-                                            ),
+                                    const SizedBox(height: 16),
+                                    SettingsEmeraldSlider(
+                                      sliderKey: const ValueKey(
+                                        'settings_arabic_font_slider',
                                       ),
-                                      const SizedBox(height: 16),
-                                      SettingsEmeraldSlider(
-                                        sliderKey: const ValueKey(
-                                          'settings_translation_font_slider',
-                                        ),
-                                        badgeKey: const ValueKey(
-                                          'settings_translation_font_badge',
-                                        ),
-                                        label: l10n.translationFontSizeLabel,
-                                        badgeValue:
-                                            s.translationFontSize.round(),
-                                        value: s.translationFontSize.clamp(
-                                          12.0,
-                                          24.0,
-                                        ),
-                                        min: 12,
-                                        max: 24,
-                                        divisions: 12,
-                                        palette: palette,
-                                        isDarkUi: isDarkUi,
-                                        onChanged: (v) =>
-                                            deps.settingsStore.setFontSizes(
-                                              arabicSize: s.arabicFontSize,
-                                              translationSize:
-                                                  v.roundToDouble(),
-                                            ),
+                                      badgeKey: const ValueKey(
+                                        'settings_arabic_font_badge',
                                       ),
-                                    ],
-                                  ),
+                                      label: l10n.arabicFontSizeLabel,
+                                      badgeValue: s.arabicFontSize.round(),
+                                      value: s.arabicFontSize.clamp(14.0, 36.0),
+                                      min: 14,
+                                      max: 36,
+                                      divisions: 22,
+                                      palette: palette,
+                                      isDarkUi: isDarkUi,
+                                      onChanged: (v) =>
+                                          deps.settingsStore.setFontSizes(
+                                            arabicSize: v.roundToDouble(),
+                                            translationSize:
+                                                s.translationFontSize,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    SettingsEmeraldSlider(
+                                      sliderKey: const ValueKey(
+                                        'settings_translation_font_slider',
+                                      ),
+                                      badgeKey: const ValueKey(
+                                        'settings_translation_font_badge',
+                                      ),
+                                      label: l10n.translationFontSizeLabel,
+                                      badgeValue: s.translationFontSize.round(),
+                                      value: s.translationFontSize.clamp(
+                                        12.0,
+                                        24.0,
+                                      ),
+                                      min: 12,
+                                      max: 24,
+                                      divisions: 12,
+                                      palette: palette,
+                                      isDarkUi: isDarkUi,
+                                      onChanged: (v) =>
+                                          deps.settingsStore.setFontSizes(
+                                            arabicSize: s.arabicFontSize,
+                                            translationSize: v.roundToDouble(),
+                                          ),
+                                    ),
+                                  ],
                                 ),
-                                Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: palette.subtleDivider,
-                                ),
-                                SettingsToggleRow(
+                              ),
+                              SegmentedListItem(
+                                index: 1,
+                                total: 2,
+                                palette: palette,
+                                child: SettingsToggleRow(
                                   key: const ValueKey(
                                     'settings_show_arabic_toggle',
                                   ),
@@ -394,8 +373,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   palette: palette,
                                   isDarkUi: isDarkUi,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 24),
 
@@ -404,11 +383,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             title: l10n.contentAndDownloads,
                             palette: palette,
                           ),
-                          SettingsBentoCard(
-                            palette: palette,
-                            child: Column(
-                              children: [
-                                SettingsActionRow(
+                          SegmentedListGroup(
+                            children: [
+                              SegmentedListItem(
+                                index: 0,
+                                total: 4,
+                                palette: palette,
+                                child: SettingsActionRow(
                                   key: const ValueKey('settings_row_mushaf'),
                                   icon: BookOpenIcon(
                                     size: 18,
@@ -421,12 +402,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   palette: palette,
                                   onTap: widget.onOpenMushafSelector,
                                 ),
-                                Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: palette.subtleDivider,
-                                ),
-                                SettingsActionRow(
+                              ),
+                              SegmentedListItem(
+                                index: 1,
+                                total: 4,
+                                palette: palette,
+                                child: SettingsActionRow(
                                   key: const ValueKey(
                                     'settings_row_translations',
                                   ),
@@ -444,12 +425,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   palette: palette,
                                   onTap: widget.onOpenTranslationsManager,
                                 ),
-                                Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: palette.subtleDivider,
-                                ),
-                                SettingsActionRow(
+                              ),
+                              SegmentedListItem(
+                                index: 2,
+                                total: 4,
+                                palette: palette,
+                                child: SettingsActionRow(
                                   key: const ValueKey('settings_row_audio'),
                                   icon: Icon(
                                     Icons.headphones_rounded,
@@ -464,12 +445,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   palette: palette,
                                   onTap: widget.onOpenAudioManager,
                                 ),
-                                Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: palette.subtleDivider,
-                                ),
-                                SettingsActionRow(
+                              ),
+                              SegmentedListItem(
+                                index: 3,
+                                total: 4,
+                                palette: palette,
+                                child: SettingsActionRow(
                                   key: const ValueKey(
                                     'settings_row_verify_data',
                                   ),
@@ -543,8 +524,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: () =>
                                       _handleVerifyData(deps, s.mushafType),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -585,110 +566,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _LanguagePillButton extends StatelessWidget {
-  const _LanguagePillButton({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.isArabic,
-    required this.isWide,
-    required this.palette,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final bool isArabic;
-  final bool isWide;
-  final QuranReaderPalette palette;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = selected ? Colors.white : palette.textSecondary;
-    final textStyle = isArabic
-        ? QuranTheme.arabicUiStyle(
-            fontSize: isWide ? 16 : 15,
-            fontWeight: FontWeight.w600,
-            color: textColor,
-            height: 1.2,
-          )
-        : TextStyle(
-            fontFamily: QuranTheme.uiFontFamily,
-            fontFamilyFallback: QuranTheme.uiFontFallback,
-            fontSize: isWide ? 13 : 12,
-            fontWeight: FontWeight.w600,
-            color: textColor,
-            height: 1.2,
-          );
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: selected ? palette.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x3310B981),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
-            hoverColor: selected ? Colors.transparent : palette.subtleSurface,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isWide ? 10 : 6,
-                  vertical: 8,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (selected) ...[
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 15,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          textDirection: isArabic ? TextDirection.rtl : null,
-                          style: textStyle,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

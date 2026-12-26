@@ -5,12 +5,12 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/data/page_provider.dart';
 import '../../core/data/quran_display_data.dart';
 import '../../core/data/quran_info.dart';
 import '../../core/models/quran_models.dart';
 import '../app_scope.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../reader/reader_widgets.dart';
 import '../settings/reader_appearance_settings.dart';
 import '../theme/quran_theme.dart';
@@ -39,10 +39,10 @@ class QuranHomeScreen extends StatefulWidget {
 }
 
 class _QuranHomeScreenState extends State<QuranHomeScreen> {
-  static const double _maxContentWidth = 820.0;
+  static const double _maxContentWidth = 768.0;
   static const List<int> _defaultRecentPages = [2, 77, 49, 50, 51];
 
-  int _activeTab = 0; // 0 = Surahs, 1 = Juz', 2 = Saved
+  int _activeTab = 0; // 0 = Surahs, 1 = Juz', 2 = Bookmarks
   SurahRevelationFilter _revFilter = SurahRevelationFilter.all;
   bool _searchOpen = false;
   String _searchQuery = '';
@@ -50,8 +50,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
   String? _jumpError;
   int? _selectedHeroPage;
   int? _lastSyncedStorePage;
-  bool _quickAudioPlaying = false;
-  int? _quickAudioSura;
   int? _selectedTagId;
   final Set<int> _expandedJuz = <int>{};
 
@@ -160,44 +158,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
     );
   }
 
-  String _shortQariName(String fullName) {
-    final parts = fullName.trim().split(RegExp(r'\s+'));
-    return parts.isEmpty ? fullName : parts.last;
-  }
-
-  void _toggleQuickAudio({
-    required AppDependencies deps,
-    required QuranReaderPalette palette,
-    required int sura,
-    required String surahName,
-    required String qariName,
-  }) {
-    final l10n = context.l10n;
-    final audio = deps.audioController;
-    final wasPlaying = _quickAudioPlaying || audio.state.isPlaying;
-    final nextPlaying = !wasPlaying || (_quickAudioSura != null && _quickAudioSura != sura);
-
-    setState(() {
-      _quickAudioPlaying = nextPlaying;
-      _quickAudioSura = sura;
-    });
-
-    if (nextPlaying) {
-      _showPillFeedback(
-        l10n.playingRecitationToast(surahName, _shortQariName(qariName)),
-        palette,
-      );
-      unawaited(
-        audio.playFrom(SuraAyah(sura, 1)).catchError((Object _) {}),
-      );
-    } else {
-      _showPillFeedback(l10n.audioPausedToast, palette);
-      if (audio.state.isPlaying) {
-        unawaited(audio.togglePlayPause().catchError((Object _) {}));
-      }
-    }
-  }
-
   void _startSurahRecitation({
     required AppDependencies deps,
     required QuranReaderPalette palette,
@@ -205,10 +165,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
     required String surahName,
   }) {
     final l10n = context.l10n;
-    setState(() {
-      _quickAudioPlaying = true;
-      _quickAudioSura = sura;
-    });
     _showPillFeedback(l10n.recitingSurahToast(surahName), palette);
     unawaited(
       deps.audioController.playFrom(SuraAyah(sura, 1)).catchError((Object _) {}),
@@ -413,14 +369,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
             ? bookmarks
             : bookmarks.where((b) => b.tags.contains(_selectedTagId)).toList();
 
-        final activeQari = DefaultQariCatalog.byId(settings.selectedQariId);
-        final isAudioPlaying =
-            _quickAudioPlaying || deps.audioController.state.isPlaying;
-        final audioDisplaySura = _quickAudioSura ?? heroSura;
-        final audioSurahName = QuranDisplayData.getSuraName(
-          audioDisplaySura,
-          useArabicNames: useArabic,
-        );
         final hasExpandablePanel = _searchOpen || _jumpOpen;
 
         return Scaffold(
@@ -429,11 +377,10 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
             builder: (context, constraints) {
               final width = constraints.maxWidth;
               final isWide = width >= 600;
-              final hPad = math.max(
-                isWide ? 24.0 : 16.0,
-                (width - _maxContentWidth) / 2.0,
-              );
-              final barHPad = hPad;
+              final isNarrow = width < 380;
+              final basePad = isWide ? 24.0 : 16.0;
+              final hPad = math.max(basePad, (width - _maxContentWidth) / 2.0);
+              final barHPad = isNarrow ? 12.0 : hPad;
 
               return Stack(
                 children: [
@@ -495,166 +442,163 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                             height: 64,
                             child: Row(
                               children: [
-                                    // Brand squircle + Outfit title
-                                    Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(12),
-                                        gradient: const LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            Color(0xFF10B981),
-                                            Color(0xFF0D9488),
-                                          ],
-                                        ),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Color(0x3310B981),
-                                            blurRadius: 10,
-                                            offset: Offset(0, 3),
-                                          ),
-                                        ],
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: const BookOpenIcon(
-                                        size: 16,
-                                        color: Colors.white,
-                                        strokeWidth: 2.2,
-                                      ),
+                                // Brand squircle + Outfit title
+                                Container(
+                                  width: isNarrow ? 32 : 36,
+                                  height: isNarrow ? 32 : 36,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFF10B981),
+                                        Color(0xFF0D9488),
+                                      ],
                                     ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.appTitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily: useArabic
-                                              ? QuranTheme.arabicUiFontFamily
-                                              : QuranTheme.displayFontFamily,
-                                          fontFamilyFallback: useArabic
-                                              ? const [
-                                                  QuranTheme.arabicFontFamily,
-                                                ]
-                                              : QuranTheme.displayFontFallback,
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: useArabic ? 0 : -0.4,
-                                          color: palette.textPrimary,
-                                        ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x3310B981),
+                                        blurRadius: 10,
+                                        offset: Offset(0, 3),
                                       ),
+                                    ],
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: BookOpenIcon(
+                                    size: isNarrow ? 15 : 16,
+                                    color: Colors.white,
+                                    strokeWidth: 2.2,
+                                  ),
+                                ),
+                                SizedBox(width: isNarrow ? 7 : 10),
+                                Expanded(
+                                  child: Text(
+                                    l10n.appTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: useArabic
+                                          ? QuranTheme.arabicUiFontFamily
+                                          : QuranTheme.displayFontFamily,
+                                      fontFamilyFallback: useArabic
+                                          ? const [QuranTheme.arabicFontFamily]
+                                          : QuranTheme.displayFontFallback,
+                                      fontSize: isNarrow ? 17 : 20,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: useArabic ? 0 : -0.4,
+                                      color: palette.textPrimary,
                                     ),
-                                    const SizedBox(width: 8),
-                                    // Pill-shaped action cluster
-                                    Container(
-                                      padding: const EdgeInsets.all(3),
-                                      decoration: BoxDecoration(
-                                        color: palette.surface,
-                                        borderRadius: BorderRadius.circular(999),
-                                        border: Border.all(
-                                          color: palette.border,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: palette.cardShadow,
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
+                                  ),
+                                ),
+                                SizedBox(width: isNarrow ? 4 : 8),
+                                // Connected Button Group: Search | Jump | Bookmarks
+                                ConnectedButtonGroup(
+                                  palette: palette,
+                                  variant: ConnectedButtonVariant.tonal,
+                                  items: [
+                                    ConnectedButtonItem(
+                                      key: const ValueKey('home_search_button'),
+                                      tooltip: l10n.search,
+                                      icon: _searchOpen
+                                          ? Icons.close_rounded
+                                          : Icons.search_rounded,
+                                      iconSize: 18,
+                                      width: 40,
+                                      minHeight: 40,
+                                      active: _searchOpen,
+                                      onTap: _toggleSearch,
+                                    ),
+                                    ConnectedButtonItem(
+                                      key: const ValueKey('home_jump_button'),
+                                      tooltip: l10n.jumpToPageOrVerse,
+                                      icon: Icons.explore_outlined,
+                                      iconSize: 18,
+                                      width: 40,
+                                      minHeight: 40,
+                                      active: _jumpOpen,
+                                      onTap: _toggleJump,
+                                    ),
+                                    ConnectedButtonItem(
+                                      key: const ValueKey(
+                                        'home_bookmarks_button',
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          _HeaderPillIconButton(
-                                            key: const ValueKey(
-                                              'home_search_button',
+                                      tooltip: l10n.bookmarks,
+                                      icon: _activeTab == 2
+                                          ? Icons.bookmark_rounded
+                                          : Icons.bookmark_border_rounded,
+                                      iconSize: 18,
+                                      width: 40,
+                                      minHeight: 40,
+                                      active: _activeTab == 2,
+                                      onTap: () =>
+                                          setState(() => _activeTab = 2),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(width: isNarrow ? 4 : 6),
+                                // Connected Button Group: Light/Dark | Overflow menu
+                                ConnectedButtonGroup(
+                                  palette: palette,
+                                  variant: ConnectedButtonVariant.tonal,
+                                  items: [
+                                    ConnectedButtonItem(
+                                      key: const ValueKey(
+                                        'home_theme_toggle_button',
+                                      ),
+                                      tooltip: l10n.toggleUiThemeTooltip,
+                                      icon: isDarkUi
+                                          ? Icons.light_mode_rounded
+                                          : Icons.dark_mode_rounded,
+                                      iconSize: 18,
+                                      width: 40,
+                                      minHeight: 40,
+                                      inactiveForegroundColor: isDarkUi
+                                          ? const Color(0xFFFCD34D)
+                                          : palette.textSecondary,
+                                      onTap: () =>
+                                          _toggleThemeMode(deps, isDarkUi),
+                                    ),
+                                    ConnectedButtonItem(
+                                      width: 40,
+                                      minHeight: 40,
+                                      child: _HomeOverflowMenuButton(
+                                        palette: palette,
+                                        isDarkUi: isDarkUi,
+                                        mushafTitle:
+                                            settings.mushafType.defaultTitle,
+                                        bookmarksCount: bookmarks.length,
+                                        appearanceLabel: context
+                                            .pageAppearanceLabel(
+                                              settings.pageAppearance,
                                             ),
-                                            tooltip: l10n.search,
-                                            palette: palette,
-                                            active: _searchOpen,
-                                            icon: _searchOpen
-                                                ? Icons.close_rounded
-                                                : Icons.search_rounded,
-                                            onTap: _toggleSearch,
-                                          ),
-                                          const SizedBox(width: 2),
-                                          _HeaderPillIconButton(
-                                            key: const ValueKey(
-                                              'home_jump_button',
-                                            ),
-                                            tooltip: l10n.jumpToPageOrVerse,
-                                            palette: palette,
-                                            active: _jumpOpen,
-                                            icon: Icons.explore_outlined,
-                                            onTap: _toggleJump,
-                                          ),
-                                          Container(
-                                            width: 1,
-                                            height: 16,
-                                            margin: const EdgeInsets.symmetric(
-                                              horizontal: 3,
-                                            ),
-                                            color: palette.border,
-                                          ),
-                                          _HeaderPillIconButton(
-                                            key: const ValueKey(
-                                              'home_theme_toggle_button',
-                                            ),
-                                            tooltip: l10n.toggleUiThemeTooltip,
-                                            palette: palette,
-                                            active: false,
-                                            icon: isDarkUi
-                                                ? Icons.light_mode_rounded
-                                                : Icons.dark_mode_rounded,
-                                            iconColorOverride: isDarkUi
-                                                ? const Color(0xFFFCD34D)
-                                                : null,
-                                            onTap: () => _toggleThemeMode(
-                                              deps,
-                                              isDarkUi,
-                                            ),
-                                          ),
-                                          _HomeOverflowMenuButton(
-                                            palette: palette,
-                                            isDarkUi: isDarkUi,
-                                            mushafTitle:
-                                                settings.mushafType.defaultTitle,
-                                            bookmarksCount: bookmarks.length,
-                                            appearanceLabel:
-                                                context.pageAppearanceLabel(
-                                                  settings.pageAppearance,
-                                                ),
-                                            onSelected: (value) {
-                                              switch (value) {
-                                                case 'mushaf':
-                                                  widget.onOpenMushafSelector();
-                                                case 'bookmarks':
-                                                  setState(
-                                                    () => _activeTab = 2,
-                                                  );
-                                                case 'appearance':
-                                                  _showAppearanceSheet(palette);
-                                                case 'full_search':
-                                                  widget.onOpenSearch();
-                                                case 'translations':
-                                                  widget
-                                                      .onOpenTranslationsManager();
-                                                case 'audio':
-                                                  widget.onOpenAudioManager();
-                                                case 'settings':
-                                                  widget.onOpenSettings();
-                                              }
-                                            },
-                                          ),
-                                        ],
+                                        onSelected: (value) {
+                                          switch (value) {
+                                            case 'mushaf':
+                                              widget.onOpenMushafSelector();
+                                            case 'bookmarks':
+                                              setState(() => _activeTab = 2);
+                                            case 'appearance':
+                                              _showAppearanceSheet(palette);
+                                            case 'full_search':
+                                              widget.onOpenSearch();
+                                            case 'translations':
+                                              widget
+                                                  .onOpenTranslationsManager();
+                                            case 'audio':
+                                              widget.onOpenAudioManager();
+                                            case 'settings':
+                                              widget.onOpenSettings();
+                                          }
+                                        },
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
+                              ],
                             ),
+                          ),
+                        ),
                       ),
                       // Expandable inline Search & Jump panel
                       PinnedHeaderSliver(
@@ -675,15 +619,18 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                                     : null,
                               ),
                               child: AnimatedSize(
-                                duration: const Duration(milliseconds: 180),
+                                duration: M3EMotion.durationFor(
+                                  context,
+                                  const Duration(milliseconds: 180),
+                                ),
                                 curve: Curves.easeOutCubic,
                                 alignment: Alignment.topCenter,
                                 child: hasExpandablePanel
                                     ? Padding(
                                         padding: EdgeInsets.fromLTRB(
-                                          barHPad,
+                                          hPad,
                                           4,
-                                          barHPad,
+                                          hPad,
                                           14,
                                         ),
                                         child: _searchOpen
@@ -732,110 +679,57 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                           ),
                         ),
                       ),
-                      // Bento Hero + Tabs + Filter Pills
+                      // Continue Reading Hero + Connected Tabs + Connected Filters
                       SliverPadding(
                         padding: EdgeInsets.fromLTRB(
                           hPad,
                           isWide ? 20 : 16,
                           hPad,
-                          16,
+                          14,
                         ),
                         sliver: SliverToBoxAdapter(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              HomeBentoHeroSection(
+                              ContinueReadingHeroCard(
                                 palette: palette,
-                                isDarkUi: isDarkUi,
-                                isWide: isWide,
                                 info: info,
                                 activePage: safeHeroPage,
                                 recentPages: recentPagesList,
-                                isPlaying: isAudioPlaying,
-                                audioSurahName: audioSurahName,
-                                qariShortName: _shortQariName(activeQari.name),
-                                onResume: () => _openSurahPreview(
-                                  deps: deps,
-                                  palette: palette,
-                                  isDarkUi: isDarkUi,
-                                  info: info,
-                                  sura: heroSura,
-                                  page: safeHeroPage,
-                                ),
+                                isWide: isWide,
+                                onResume: () =>
+                                    widget.onOpenPage(safeHeroPage, null),
                                 onSelectRecentPage: (page) {
                                   setState(() => _selectedHeroPage = page);
                                 },
-                                onToggleAudio: () => _toggleQuickAudio(
-                                  deps: deps,
-                                  palette: palette,
-                                  sura: audioDisplaySura,
-                                  surahName: audioSurahName,
-                                  qariName: activeQari.name,
-                                ),
                               ),
-                              const SizedBox(height: 22),
-                              if (isWide)
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Flexible(
-                                      child: HomeSegmentedTabs(
-                                        palette: palette,
-                                        isDarkUi: isDarkUi,
-                                        expand: false,
-                                        labels: [
-                                          l10n.surahs,
-                                          l10n.juz,
-                                          l10n.savedTabCount(bookmarks.length),
-                                        ],
-                                        selectedIndex: _activeTab,
-                                        onSelected: (idx) =>
-                                            setState(() => _activeTab = idx),
-                                      ),
-                                    ),
-                                    if (_activeTab == 0) ...[
-                                      const SizedBox(width: 12),
-                                      RevelationFilterPills(
-                                        selected: _revFilter,
-                                        onSelected: (f) =>
-                                            setState(() => _revFilter = f),
-                                        palette: palette,
-                                        isDarkUi: isDarkUi,
-                                      ),
-                                    ],
-                                  ],
-                                )
-                              else
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    HomeSegmentedTabs(
-                                      palette: palette,
-                                      isDarkUi: isDarkUi,
-                                      expand: true,
-                                      labels: [
-                                        l10n.surahs,
-                                        l10n.juz,
-                                        l10n.savedTabCount(bookmarks.length),
-                                      ],
-                                      selectedIndex: _activeTab,
-                                      onSelected: (idx) =>
-                                          setState(() => _activeTab = idx),
-                                    ),
-                                    if (_activeTab == 0) ...[
-                                      const SizedBox(height: 12),
-                                      RevelationFilterPills(
-                                        selected: _revFilter,
-                                        onSelected: (f) =>
-                                            setState(() => _revFilter = f),
-                                        palette: palette,
-                                        isDarkUi: isDarkUi,
-                                      ),
-                                    ],
-                                  ],
+                              const SizedBox(height: 18),
+                              HomeSegmentedTabs(
+                                palette: palette,
+                                isDarkUi: isDarkUi,
+                                expand: true,
+                                labels: [
+                                  l10n.surahs,
+                                  l10n.juz,
+                                  l10n.bookmarks,
+                                ],
+                                selectedIndex: _activeTab,
+                                onSelected: (idx) =>
+                                    setState(() => _activeTab = idx),
+                              ),
+                              if (_activeTab == 0) ...[
+                                const SizedBox(height: 12),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: RevelationFilterPills(
+                                    selected: _revFilter,
+                                    onSelected: (f) =>
+                                        setState(() => _revFilter = f),
+                                    palette: palette,
+                                    isDarkUi: isDarkUi,
+                                  ),
                                 ),
+                              ],
                               if (_activeTab == 2) ...[
                                 const SizedBox(height: 12),
                                 _BookmarkTagFilterStrip(
@@ -854,9 +748,9 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                           ),
                         ),
                       ),
-                      // Active tab content sliver
+                      // Active tab segmented list sliver (bottom clearance for FAB)
                       SliverPadding(
-                        padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 48),
+                        padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 104),
                         sliver: _buildActiveContentSliver(
                           context: context,
                           deps: deps,
@@ -867,9 +761,34 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
                           filteredSurahs: filteredSurahs,
                           bookmarkedSuras: bookmarkedSuras,
                           filteredBookmarks: filteredBookmarks,
-                          isWide: isWide,
                           useArabic: useArabic,
                         ),
+                      ),
+                    ],
+                  ),
+                  // M3E Expandable FAB Menu
+                  ExpandableFabMenu(
+                    fabKey: const ValueKey('home_fab_button'),
+                    tooltip: l10n.quickActionsTooltip,
+                    isDarkUi: isDarkUi,
+                    actions: [
+                      FabMenuAction(
+                        key: const ValueKey('home_fab_open_last_page'),
+                        label: l10n.openPageAction(safeHeroPage),
+                        icon: Icons.menu_book_rounded,
+                        onTap: () => widget.onOpenPage(safeHeroPage, null),
+                      ),
+                      FabMenuAction(
+                        key: const ValueKey('home_fab_audio_manager'),
+                        label: l10n.audioManager,
+                        icon: Icons.headphones_rounded,
+                        onTap: widget.onOpenAudioManager,
+                      ),
+                      FabMenuAction(
+                        key: const ValueKey('home_fab_settings'),
+                        label: l10n.settings,
+                        icon: Icons.settings_outlined,
+                        onTap: widget.onOpenSettings,
                       ),
                     ],
                   ),
@@ -892,7 +811,6 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
     required List<int> filteredSurahs,
     required Set<int> bookmarkedSuras,
     required List<Bookmark> filteredBookmarks,
-    required bool isWide,
     required bool useArabic,
   }) {
     final l10n = context.l10n;
@@ -919,55 +837,17 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
         );
       }
 
-      if (isWide) {
-        return SliverGrid(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            mainAxisExtent: 88,
-          ),
-          delegate: SliverChildBuilderDelegate(
-            (context, index) {
-              final sura = filteredSurahs[index];
-              final page = info.getPageNumberForSura(sura);
-              return SurahBentoCard(
-                palette: palette,
-                isDarkUi: isDarkUi,
-                info: info,
-                sura: sura,
-                isCurrent: sura == activeHeroSura,
-                isBookmarked: bookmarkedSuras.contains(sura),
-                useArabic: useArabic,
-                onTap: () => _openSurahPreview(
-                  deps: deps,
-                  palette: palette,
-                  isDarkUi: isDarkUi,
-                  info: info,
-                  sura: sura,
-                  page: page,
-                ),
-                onToggleBookmark: () => _toggleSurahBookmark(
-                  deps: deps,
-                  palette: palette,
-                  sura: sura,
-                  page: page,
-                ),
-              );
-            },
-            childCount: filteredSurahs.length,
-          ),
-        );
-      }
-
       return SliverList.builder(
         itemCount: filteredSurahs.length,
         itemBuilder: (context, index) {
           final sura = filteredSurahs[index];
           final page = info.getPageNumberForSura(sura);
+          final isLast = index == filteredSurahs.length - 1;
           return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: EdgeInsets.only(bottom: isLast ? 0 : M3EShapes.groupGap),
             child: SurahBentoCard(
+              index: index,
+              total: filteredSurahs.length,
               palette: palette,
               isDarkUi: isDarkUi,
               info: info,
@@ -975,7 +855,11 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
               isCurrent: sura == activeHeroSura,
               isBookmarked: bookmarkedSuras.contains(sura),
               useArabic: useArabic,
-              onTap: () => _openSurahPreview(
+              onTap: () {
+                setState(() => _selectedHeroPage = page);
+                widget.onOpenPage(page, null);
+              },
+              onLongPress: () => _openSurahPreview(
                 deps: deps,
                 palette: palette,
                 isDarkUi: isDarkUi,
@@ -996,61 +880,37 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
     }
 
     if (_activeTab == 1) {
-      Widget buildJuzCard(int juz) {
-        return _JuzBentoCard(
-          palette: palette,
-          isDarkUi: isDarkUi,
-          info: info,
-          juz: juz,
-          isExpanded: _expandedJuz.contains(juz),
-          useArabic: useArabic,
-          onToggleExpand: () {
-            setState(() {
-              if (!_expandedJuz.add(juz)) {
-                _expandedJuz.remove(juz);
-              }
-            });
-          },
-          onOpenPage: (page, verse) {
-            setState(() => _selectedHeroPage = page);
-            _showPillFeedback(l10n.loadedJuzToast(juz, page), palette);
-            widget.onOpenPage(page, verse);
-          },
-        );
-      }
-
-      if (isWide) {
-        final rowCount = (QuranConstants.juzCount + 1) ~/ 2;
-        return SliverList.builder(
-          itemCount: rowCount,
-          itemBuilder: (context, rowIndex) {
-            final firstJuz = rowIndex * 2 + 1;
-            final secondJuz = firstJuz + 1;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: buildJuzCard(firstJuz)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: secondJuz <= QuranConstants.juzCount
-                        ? buildJuzCard(secondJuz)
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      }
-
       return SliverList.builder(
         itemCount: QuranConstants.juzCount,
-        itemBuilder: (context, index) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: buildJuzCard(index + 1),
-        ),
+        itemBuilder: (context, index) {
+          final juz = index + 1;
+          final isLast = index == QuranConstants.juzCount - 1;
+          return Padding(
+            padding: EdgeInsets.only(bottom: isLast ? 0 : M3EShapes.groupGap),
+            child: _JuzBentoCard(
+              index: index,
+              total: QuranConstants.juzCount,
+              palette: palette,
+              isDarkUi: isDarkUi,
+              info: info,
+              juz: juz,
+              isExpanded: _expandedJuz.contains(juz),
+              useArabic: useArabic,
+              onToggleExpand: () {
+                setState(() {
+                  if (!_expandedJuz.add(juz)) {
+                    _expandedJuz.remove(juz);
+                  }
+                });
+              },
+              onOpenPage: (page, verse) {
+                setState(() => _selectedHeroPage = page);
+                _showPillFeedback(l10n.loadedJuzToast(juz, page), palette);
+                widget.onOpenPage(page, verse);
+              },
+            ),
+          );
+        },
       );
     }
 
@@ -1065,104 +925,32 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
       );
     }
 
-    Widget buildBookmarkCard(Bookmark b) {
-      return _BookmarkBentoCard(
-        palette: palette,
-        isDarkUi: isDarkUi,
-        info: info,
-        bookmark: b,
-        useArabic: useArabic,
-        onTap: () {
-          setState(() => _selectedHeroPage = b.page);
-          widget.onOpenPage(b.page, b.suraAyah);
-        },
-        onDelete: () {
-          deps.bookmarksStore.removeBookmark(b.id);
-          _showPillFeedback(l10n.removedFromBookmarksToast, palette);
-        },
-      );
-    }
-
-    if (isWide) {
-      final rowCount = (filteredBookmarks.length + 1) ~/ 2;
-      return SliverList.builder(
-        itemCount: rowCount,
-        itemBuilder: (context, rowIndex) {
-          final firstIdx = rowIndex * 2;
-          final secondIdx = firstIdx + 1;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: buildBookmarkCard(filteredBookmarks[firstIdx])),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: secondIdx < filteredBookmarks.length
-                      ? buildBookmarkCard(filteredBookmarks[secondIdx])
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    }
-
     return SliverList.builder(
       itemCount: filteredBookmarks.length,
-      itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: buildBookmarkCard(filteredBookmarks[index]),
-      ),
-    );
-  }
-}
-
-class _HeaderPillIconButton extends StatelessWidget {
-  const _HeaderPillIconButton({
-    super.key,
-    required this.tooltip,
-    required this.palette,
-    required this.active,
-    required this.icon,
-    required this.onTap,
-    this.iconColorOverride,
-  });
-
-  final String tooltip;
-  final QuranReaderPalette palette;
-  final bool active;
-  final IconData icon;
-  final VoidCallback onTap;
-  final Color? iconColorOverride;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = active
-        ? Colors.white
-        : (iconColorOverride ?? palette.textSecondary);
-
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: active ? const Color(0xFF10B981) : Colors.transparent,
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 17, color: fg),
+      itemBuilder: (context, index) {
+        final b = filteredBookmarks[index];
+        final isLast = index == filteredBookmarks.length - 1;
+        return Padding(
+          padding: EdgeInsets.only(bottom: isLast ? 0 : M3EShapes.groupGap),
+          child: _BookmarkBentoCard(
+            index: index,
+            total: filteredBookmarks.length,
+            palette: palette,
+            isDarkUi: isDarkUi,
+            info: info,
+            bookmark: b,
+            useArabic: useArabic,
+            onTap: () {
+              setState(() => _selectedHeroPage = b.page);
+              widget.onOpenPage(b.page, b.suraAyah);
+            },
+            onDelete: () {
+              deps.bookmarksStore.removeBookmark(b.id);
+              _showPillFeedback(l10n.removedFromBookmarksToast, palette);
+            },
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -1338,11 +1126,11 @@ class _HomeOverflowMenuButton extends StatelessWidget {
         ),
       ],
       child: SizedBox(
-        width: 32,
-        height: 34,
+        width: 40,
+        height: 40,
         child: Icon(
           Icons.more_vert_rounded,
-          size: 17,
+          size: 18,
           color: palette.textSecondary,
         ),
       ),
@@ -1410,15 +1198,15 @@ class _InlineSearchBar extends StatelessWidget {
               )
             : null,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
+          horizontal: 16,
           vertical: 12,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           borderSide: BorderSide(color: palette.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: Color(0xFF10B981), width: 1.5),
         ),
       ),
@@ -1487,11 +1275,11 @@ class _InlineJumpBar extends StatelessWidget {
                     color: palette.textMuted,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
+                    horizontal: 16,
                     vertical: 12,
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide(
                       color: errorText != null
                           ? Theme.of(context).colorScheme.error
@@ -1499,7 +1287,7 @@ class _InlineJumpBar extends StatelessWidget {
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide(
                       color: errorText != null
                           ? Theme.of(context).colorScheme.error
@@ -1514,16 +1302,14 @@ class _InlineJumpBar extends StatelessWidget {
             FilledButton(
               key: const ValueKey('home_inline_jump_go'),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF059669),
+                backgroundColor: const Color(0xFF10B981),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
+                  horizontal: 22,
                   vertical: 12,
                 ),
                 minimumSize: const Size(0, 44),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: const StadiumBorder(),
                 elevation: 0,
               ),
               onPressed: onSubmit,
@@ -1720,6 +1506,8 @@ class _TagPill extends StatelessWidget {
 
 class _JuzBentoCard extends StatelessWidget {
   const _JuzBentoCard({
+    required this.index,
+    required this.total,
     required this.palette,
     required this.isDarkUi,
     required this.info,
@@ -1730,6 +1518,8 @@ class _JuzBentoCard extends StatelessWidget {
     required this.onOpenPage,
   });
 
+  final int index;
+  final int total;
   final QuranReaderPalette palette;
   final bool isDarkUi;
   final QuranInfo info;
@@ -1762,195 +1552,142 @@ class _JuzBentoCard extends StatelessWidget {
     final rangeSubtitle =
         '$startName ${startVerse.ayah} – $endName ${endVerse.ayah}';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isExpanded ? palette.activeCardBorder : palette.border,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: palette.cardShadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(17),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: ValueKey('juz_card_$juz'),
-                onTap: () => onOpenPage(startPage, startVerse),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+    return SegmentedListItem(
+      index: index,
+      total: total,
+      isActive: isExpanded,
+      palette: palette,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            key: ValueKey('juz_card_$juz'),
+            onTap: () => onOpenPage(startPage, startVerse),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  M3ShapeBadge(
+                    label: badgeText,
+                    active: isExpanded,
+                    isDarkUi: isDarkUi,
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isExpanded
-                              ? const Color(0xFF10B981)
-                              : (isDarkUi
-                                    ? const Color(0x0FFFFFFF)
-                                    : const Color(0xFFF1F5F9)),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          badgeText,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontFamily: QuranTheme.displayFontFamily,
-                            fontFamilyFallback: QuranTheme.displayFontFallback,
-                            fontSize: 14,
+                            fontFamily: useArabic
+                                ? QuranTheme.arabicUiFontFamily
+                                : QuranTheme.displayFontFamily,
+                            fontFamilyFallback: useArabic
+                                ? const [QuranTheme.arabicFontFamily]
+                                : QuranTheme.displayFontFallback,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: isExpanded
-                                ? Colors.white
-                                : (isDarkUi
-                                      ? const Color(0xFFE2E8F0)
-                                      : const Color(0xFF334155)),
+                            color: palette.textPrimary,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: useArabic
-                                    ? QuranTheme.arabicUiFontFamily
-                                    : QuranTheme.displayFontFamily,
-                                fontFamilyFallback: useArabic
-                                    ? const [QuranTheme.arabicFontFamily]
-                                    : QuranTheme.displayFontFallback,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              rangeSubtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: QuranTheme.uiFontFamily,
-                                fontFamilyFallback: QuranTheme.uiFontFallback,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w500,
-                                color: palette.textMuted,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 2),
+                        Text(
+                          rangeSubtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: QuranTheme.uiFontFamily,
+                            fontFamilyFallback: QuranTheme.uiFontFallback,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: palette.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        JuzMetadata.getArabicName(juz),
+                        textDirection: TextDirection.rtl,
+                        maxLines: 1,
+                        style: QuranTheme.arabicUiStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
+                          color: palette.textPrimary,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            JuzMetadata.getArabicName(juz),
-                            textDirection: TextDirection.rtl,
-                            maxLines: 1,
-                            style: QuranTheme.arabicUiStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                              height: 1.25,
-                              color: palette.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                l10n.pageNumber(startPage),
-                                style: TextStyle(
-                                  fontFamily: QuranTheme.uiFontFamily,
-                                  fontFamilyFallback: QuranTheme.uiFontFallback,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: palette.textMuted,
-                                ),
-                              ),
-                              const SizedBox(width: 2),
-                              Tooltip(
-                                message: l10n.quartersLabel,
-                                child: InkWell(
-                                  key: ValueKey('juz_expand_$juz'),
-                                  borderRadius: BorderRadius.circular(999),
-                                  onTap: onToggleExpand,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: Icon(
-                                      isExpanded
-                                          ? Icons.keyboard_arrow_up_rounded
-                                          : Icons.keyboard_arrow_down_rounded,
-                                      size: 16,
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.pageNumber(startPage),
+                        style: TextStyle(
+                          fontFamily: QuranTheme.uiFontFamily,
+                          fontFamilyFallback: QuranTheme.uiFontFallback,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: palette.textMuted,
+                        ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: l10n.quartersLabel,
+                    child: InkWell(
+                      key: ValueKey('juz_expand_$juz'),
+                      customBorder: const CircleBorder(),
+                      onTap: onToggleExpand,
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          isExpanded
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 20,
+                          color: isExpanded
+                              ? palette.accentDark
+                              : palette.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (isExpanded)
-              Container(
-                decoration: BoxDecoration(
-                  color: palette.subtleSurface,
-                  border: Border(top: BorderSide(color: palette.subtleDivider)),
-                ),
-                child: Column(
-                  children: [
-                    for (
-                      var q = 0;
-                      q < 8 && (firstQuarter + q) < info.quarters.length;
-                      q++
-                    ) ...[
-                      if (q > 0)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          indent: 14,
-                          endIndent: 14,
-                          color: palette.subtleDivider,
-                        ),
-                      _QuarterSubRow(
-                        palette: palette,
-                        info: info,
-                        qIdx: firstQuarter + q,
-                        useArabic: useArabic,
-                        onOpenPage: onOpenPage,
-                      ),
-                    ],
-                  ],
-                ),
+          ),
+          if (isExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: SegmentedListGroup(
+                children: [
+                  for (
+                    var q = 0;
+                    q < 8 && (firstQuarter + q) < info.quarters.length;
+                    q++
+                  )
+                    _QuarterSubRow(
+                      index: q,
+                      total: math.min(8, info.quarters.length - firstQuarter),
+                      palette: palette,
+                      info: info,
+                      qIdx: firstQuarter + q,
+                      useArabic: useArabic,
+                      onOpenPage: onOpenPage,
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -1958,6 +1695,8 @@ class _JuzBentoCard extends StatelessWidget {
 
 class _QuarterSubRow extends StatelessWidget {
   const _QuarterSubRow({
+    required this.index,
+    required this.total,
     required this.palette,
     required this.info,
     required this.qIdx,
@@ -1965,6 +1704,8 @@ class _QuarterSubRow extends StatelessWidget {
     required this.onOpenPage,
   });
 
+  final int index;
+  final int total;
   final QuranReaderPalette palette;
   final QuranInfo info;
   final int qIdx;
@@ -1979,59 +1720,61 @@ class _QuarterSubRow extends StatelessWidget {
     final hizb = (qIdx ~/ 4) + 1;
     final quarterInHizb = (qIdx % 4) + 1;
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: () => onOpenPage(page, verse),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      QuranDisplayData.getQuarterPrefix(qIdx),
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: QuranTheme.arabicUiStyle(
-                        fontSize: 15,
-                        height: 1.35,
-                        fontWeight: FontWeight.w500,
-                        color: palette.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      '${l10n.hizbQuarter(hizb, quarterInHizb)} • ${QuranDisplayData.getSuraName(verse.sura, useArabicNames: useArabic)} ${verse.sura}:${verse.ayah}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: QuranTheme.uiFontFamily,
-                        fontFamilyFallback: QuranTheme.uiFontFallback,
-                        fontSize: 11,
-                        color: palette.textMuted,
-                      ),
-                    ),
-                  ],
+    return SegmentedListItem(
+      index: index,
+      total: total,
+      palette: palette,
+      outerRadius: 16,
+      innerRadius: 6,
+      backgroundColor: palette.surface,
+      borderColor: Colors.transparent,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      onTap: () => onOpenPage(page, verse),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  QuranDisplayData.getQuarterPrefix(qIdx),
+                  textDirection: TextDirection.rtl,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: QuranTheme.arabicUiStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                    color: palette.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                l10n.pageNumber(page),
-                style: TextStyle(
-                  fontFamily: QuranTheme.uiFontFamily,
-                  fontFamilyFallback: QuranTheme.uiFontFallback,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: palette.textMuted,
+                Text(
+                  '${l10n.hizbQuarter(hizb, quarterInHizb)} • ${QuranDisplayData.getSuraName(verse.sura, useArabicNames: useArabic)} ${verse.sura}:${verse.ayah}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: QuranTheme.uiFontFamily,
+                    fontFamilyFallback: QuranTheme.uiFontFallback,
+                    fontSize: 11,
+                    color: palette.textMuted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Text(
+            l10n.pageNumber(page),
+            style: TextStyle(
+              fontFamily: QuranTheme.uiFontFamily,
+              fontFamilyFallback: QuranTheme.uiFontFallback,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: palette.textMuted,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2039,6 +1782,8 @@ class _QuarterSubRow extends StatelessWidget {
 
 class _BookmarkBentoCard extends StatelessWidget {
   const _BookmarkBentoCard({
+    required this.index,
+    required this.total,
     required this.palette,
     required this.isDarkUi,
     required this.info,
@@ -2048,6 +1793,8 @@ class _BookmarkBentoCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  final int index;
+  final int total;
   final QuranReaderPalette palette;
   final bool isDarkUi;
   final QuranInfo info;
@@ -2074,117 +1821,95 @@ class _BookmarkBentoCard extends StatelessWidget {
     final subtitle = bookmark.isPageBookmark
         ? '${l10n.pageNumber(bookmark.page)} • ${l10n.ayahCount(ayahs)}'
         : '${l10n.pageNumber(bookmark.page)} • ${l10n.singleAyahLabel(bookmark.ayah!)}';
-    final accentFg = isDarkUi
-        ? const Color(0xFF6EE7B7)
-        : const Color(0xFF047857);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.border),
-        boxShadow: [
-          BoxShadow(
-            color: palette.cardShadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+    return SegmentedListItem(
+      index: index,
+      total: total,
+      isActive: false,
+      palette: palette,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          M3ShapeBadge(
+            label: badgeText,
+            active: true,
+            isDarkUi: isDarkUi,
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0x2610B981),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    badgeText,
-                    style: TextStyle(
-                      fontFamily: QuranTheme.displayFontFamily,
-                      fontFamilyFallback: QuranTheme.displayFontFallback,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: accentFg,
-                    ),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: useArabic
+                        ? QuranTheme.arabicUiFontFamily
+                        : QuranTheme.displayFontFamily,
+                    fontFamilyFallback: useArabic
+                        ? const [QuranTheme.arabicFontFamily]
+                        : QuranTheme.displayFontFallback,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: palette.textPrimary,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: useArabic
-                              ? QuranTheme.arabicUiFontFamily
-                              : QuranTheme.displayFontFamily,
-                          fontFamilyFallback: useArabic
-                              ? const [QuranTheme.arabicFontFamily]
-                              : QuranTheme.displayFontFallback,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: palette.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: QuranTheme.uiFontFamily,
-                          fontFamilyFallback: QuranTheme.uiFontFallback,
-                          fontSize: 12,
-                          color: palette.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Tooltip(
-                  message: l10n.delete,
-                  child: Material(
-                    color: const Color(0x1A10B981),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      key: ValueKey('bookmark_delete_${bookmark.id}'),
-                      customBorder: const CircleBorder(),
-                      onTap: onDelete,
-                      child: SizedBox(
-                        width: 34,
-                        height: 34,
-                        child: Icon(
-                          Icons.bookmark_rounded,
-                          size: 17,
-                          color: isDarkUi
-                              ? const Color(0xFF34D399)
-                              : const Color(0xFF059669),
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: QuranTheme.uiFontFamily,
+                    fontFamilyFallback: QuranTheme.uiFontFallback,
+                    fontSize: 12,
+                    color: palette.textMuted,
                   ),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Text(
+            QuranDisplayData.getSuraArabicName(suraNum),
+            textDirection: TextDirection.rtl,
+            maxLines: 1,
+            style: QuranTheme.arabicUiStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+              color: palette.textPrimary,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Tooltip(
+            message: l10n.delete,
+            child: Material(
+              color: const Color(0x1A10B981),
+              shape: const CircleBorder(),
+              child: InkWell(
+                key: ValueKey('bookmark_delete_${bookmark.id}'),
+                customBorder: const CircleBorder(),
+                onTap: onDelete,
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(
+                    Icons.bookmark_rounded,
+                    size: 18,
+                    color: isDarkUi
+                        ? const Color(0xFF34D399)
+                        : const Color(0xFF059669),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -233,6 +233,10 @@ class QuranReaderPalette extends ThemeExtension<QuranReaderPalette> {
     required this.dockShadow,
     required this.toastBg,
     required this.toastText,
+    required this.surfaceHover,
+    required this.connectedTonalBg,
+    required this.segmentedActiveBg,
+    required this.segmentedActiveRing,
   });
 
   final Color canvas;
@@ -262,6 +266,10 @@ class QuranReaderPalette extends ThemeExtension<QuranReaderPalette> {
   final Color dockShadow;
   final Color toastBg;
   final Color toastText;
+  final Color surfaceHover;
+  final Color connectedTonalBg;
+  final Color segmentedActiveBg;
+  final Color segmentedActiveRing;
 
   static const QuranReaderPalette light = QuranReaderPalette(
     canvas: Color(0xFFF5F7F8),
@@ -291,6 +299,10 @@ class QuranReaderPalette extends ThemeExtension<QuranReaderPalette> {
     dockShadow: Color(0x1A0F172A),
     toastBg: Color(0xFF0F172A),
     toastText: Color(0xFFFFFFFF),
+    surfaceHover: Color(0xFFF8FAFC),
+    connectedTonalBg: Color(0xBFE2E8F0),
+    segmentedActiveBg: Color(0x1F10B981),
+    segmentedActiveRing: Color(0x6610B981),
   );
 
   static const QuranReaderPalette dark = QuranReaderPalette(
@@ -321,6 +333,10 @@ class QuranReaderPalette extends ThemeExtension<QuranReaderPalette> {
     dockShadow: Color(0x80000000),
     toastBg: Color(0xFFFFFFFF),
     toastText: Color(0xFF0F172A),
+    surfaceHover: Color(0xFF182026),
+    connectedTonalBg: Color(0x14FFFFFF),
+    segmentedActiveBg: Color(0x2610B981),
+    segmentedActiveRing: Color(0x6610B981),
   );
 
   static QuranReaderPalette forDark(bool isDark) => isDark ? dark : light;
@@ -360,6 +376,10 @@ class QuranReaderPalette extends ThemeExtension<QuranReaderPalette> {
     Color? dockShadow,
     Color? toastBg,
     Color? toastText,
+    Color? surfaceHover,
+    Color? connectedTonalBg,
+    Color? segmentedActiveBg,
+    Color? segmentedActiveRing,
   }) {
     return QuranReaderPalette(
       canvas: canvas ?? this.canvas,
@@ -389,6 +409,10 @@ class QuranReaderPalette extends ThemeExtension<QuranReaderPalette> {
       dockShadow: dockShadow ?? this.dockShadow,
       toastBg: toastBg ?? this.toastBg,
       toastText: toastText ?? this.toastText,
+      surfaceHover: surfaceHover ?? this.surfaceHover,
+      connectedTonalBg: connectedTonalBg ?? this.connectedTonalBg,
+      segmentedActiveBg: segmentedActiveBg ?? this.segmentedActiveBg,
+      segmentedActiveRing: segmentedActiveRing ?? this.segmentedActiveRing,
     );
   }
 
@@ -427,6 +451,22 @@ class QuranReaderPalette extends ThemeExtension<QuranReaderPalette> {
       dockShadow: Color.lerp(dockShadow, other.dockShadow, t)!,
       toastBg: Color.lerp(toastBg, other.toastBg, t)!,
       toastText: Color.lerp(toastText, other.toastText, t)!,
+      surfaceHover: Color.lerp(surfaceHover, other.surfaceHover, t)!,
+      connectedTonalBg: Color.lerp(
+        connectedTonalBg,
+        other.connectedTonalBg,
+        t,
+      )!,
+      segmentedActiveBg: Color.lerp(
+        segmentedActiveBg,
+        other.segmentedActiveBg,
+        t,
+      )!,
+      segmentedActiveRing: Color.lerp(
+        segmentedActiveRing,
+        other.segmentedActiveRing,
+        t,
+      )!,
     );
   }
 }

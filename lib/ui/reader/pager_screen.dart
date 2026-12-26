@@ -14,6 +14,7 @@ import '../../state/audio_controller.dart';
 import '../app_scope.dart';
 import '../audio/audio_bar.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../theme/quran_theme.dart';
 import 'reader_widgets.dart';
 
@@ -309,7 +310,7 @@ class _PagerScreenState extends State<PagerScreen> {
         final topClearance = _showChrome
             ? (mediaPadding.top + 64.0 + 12.0)
             : (mediaPadding.top + 12.0);
-        final dockReservedHeight = isTablet ? 156.0 : 148.0;
+        final dockReservedHeight = isTablet ? 184.0 : 176.0;
         final selectionReservedHeight = _selectedVerse != null ? 64.0 : 0.0;
         final bottomClearance =
             (showDock
@@ -762,6 +763,10 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
   Size _imageSize = const Size(1024, 1656);
   String _imagePath = '';
   bool _imageExists = false;
+  bool _checkingImage = true;
+  int _metadataLoadToken = 0;
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
 
   @override
   void didChangeDependencies() {
@@ -778,6 +783,20 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
     }
   }
 
+  @override
+  void dispose() {
+    _disposeImageStream();
+    super.dispose();
+  }
+
+  void _disposeImageStream() {
+    if (_imageStream != null && _imageListener != null) {
+      _imageStream!.removeListener(_imageListener!);
+    }
+    _imageStream = null;
+    _imageListener = null;
+  }
+
   void _loadMetadata() {
     final deps = AppScope.of(context);
     final coords = deps.contentService.getAyahCoordinates(
@@ -791,14 +810,64 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
       widget.page,
       widget.settings.mushafType,
     );
-    final file = File(path);
-    _ayahCoords = coords;
-    _imagePath = path;
-    _imageExists = file.existsSync() && file.lengthSync() > 0;
-    _imageSize = Size(
+    final fallbackSize = Size(
       provider.pageWidth.toDouble(),
       provider.pageWidth * 1.617,
     );
+    final pathChanged = path != _imagePath;
+
+    _ayahCoords = coords;
+    _imagePath = path;
+    if (pathChanged) {
+      _disposeImageStream();
+      _imageSize = fallbackSize;
+      _imageExists = false;
+      _checkingImage = true;
+      final token = ++_metadataLoadToken;
+      _resolveImageMetadataAsync(path, token);
+    }
+  }
+
+  Future<void> _resolveImageMetadataAsync(String path, int token) async {
+    final file = File(path);
+    var exists = false;
+    try {
+      if (await file.exists()) {
+        exists = await file.length() > 0;
+      }
+    } catch (_) {
+      exists = false;
+    }
+    if (!mounted || token != _metadataLoadToken) return;
+
+    setState(() {
+      _imageExists = exists;
+      _checkingImage = false;
+    });
+
+    if (!exists) return;
+
+    _disposeImageStream();
+    final stream = FileImage(file).resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (ImageInfo info, bool _) {
+        final actualSize = Size(
+          info.image.width.toDouble(),
+          info.image.height.toDouble(),
+        );
+        info.dispose();
+        if (!mounted || token != _metadataLoadToken) return;
+        if (actualSize.width > 0 &&
+            actualSize.height > 0 &&
+            actualSize != _imageSize) {
+          setState(() => _imageSize = actualSize);
+        }
+      },
+      onError: (Object _, StackTrace? _) {},
+    );
+    _imageStream = stream;
+    _imageListener = listener;
+    stream.addListener(listener);
   }
 
   void _handleLongPress(Offset localPos, Size boxSize) {
@@ -841,7 +910,7 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
       key: ValueKey('mushaf_paper_card_${widget.page}'),
       decoration: BoxDecoration(
         color: pageColors.backgroundColor,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(M3EShapes.mushafCardRadius),
         border: Border.all(color: pageColors.borderColor),
         boxShadow: [
           BoxShadow(
@@ -852,7 +921,7 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(M3EShapes.mushafCardRadius),
         child: Column(
           children: [
             if (widget.settings.showPageInfoOverlay)
@@ -911,7 +980,9 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
                 ),
               ),
             Expanded(
-              child: !_imageExists
+              child: _checkingImage
+                  ? const SizedBox.shrink()
+                  : !_imageExists
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -1195,7 +1266,7 @@ class _TranslationPageSurfaceState extends State<_TranslationPageSurface> {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 768),
-        child: ListView.separated(
+        child: ListView.builder(
           padding: EdgeInsets.fromLTRB(
             widget.hPad,
             widget.topClearance,
@@ -1203,45 +1274,49 @@ class _TranslationPageSurfaceState extends State<_TranslationPageSurface> {
             widget.bottomClearance + 16,
           ),
           itemCount: _verses.length + (hasEmptyNotice ? 1 : 0),
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             if (hasEmptyNotice && index == 0) {
-              return Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: palette.border),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.cardShadow,
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
+              return Padding(
+                padding: EdgeInsets.only(bottom: _verses.isEmpty ? 0 : 12),
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(
+                      M3EShapes.segmentedOuterRadius,
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.noActiveTranslations,
-                      style: TextStyle(
-                        fontFamily: QuranTheme.uiFontFamily,
-                        fontFamilyFallback: QuranTheme.uiFontFallback,
-                        fontSize: 13,
-                        color: palette.textSecondary,
+                    border: Border.all(color: palette.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: palette.cardShadow,
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: palette.accent,
-                        foregroundColor: Colors.white,
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.noActiveTranslations,
+                        style: TextStyle(
+                          fontFamily: QuranTheme.uiFontFamily,
+                          fontFamilyFallback: QuranTheme.uiFontFallback,
+                          fontSize: 13,
+                          color: palette.textSecondary,
+                        ),
                       ),
-                      onPressed: widget.onOpenTranslationsManager,
-                      child: Text(l10n.openTranslationManager),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: palette.accent,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: widget.onOpenTranslationsManager,
+                        child: Text(l10n.openTranslationManager),
+                      ),
+                    ],
+                  ),
                 ),
               );
             }
@@ -1252,166 +1327,154 @@ class _TranslationPageSurfaceState extends State<_TranslationPageSurface> {
             final isAudio = widget.audioVerse == sa;
             final isActive = isSelected || isAudio;
             final isBookmarked = widget.bookmarkedAyahKeys.contains(sa.key);
+            final isFirstInGroup = vIdx == 0 || verse.ayah == 1;
+            final isLastInGroup =
+                vIdx == _verses.length - 1 || _verses[vIdx + 1].ayah == 1;
+            final bottomGap = vIdx == _verses.length - 1
+                ? 0.0
+                : (_verses[vIdx + 1].ayah == 1 ? 12.0 : M3EShapes.groupGap);
 
-            final card = Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: ValueKey('translation_ayah_card_${verse.sura}_${verse.ayah}'),
-                borderRadius: BorderRadius.circular(24),
-                onTap: () => widget.onSelectVerse(sa),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: isActive ? palette.activeCardBg : palette.surface,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: isActive
-                          ? palette.activeCardBorder
-                          : palette.border,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isActive
-                            ? palette.accent.withValues(alpha: 0.12)
-                            : palette.cardShadow,
-                        blurRadius: isActive ? 18 : 12,
-                        offset: const Offset(0, 4),
+            final card = SegmentedListItem(
+              isFirst: isFirstInGroup,
+              isLast: isLastInGroup,
+              isActive: isActive,
+              palette: palette,
+              tapKey: ValueKey('translation_ayah_card_${verse.sura}_${verse.ayah}'),
+              padding: const EdgeInsets.all(20),
+              onTap: () => widget.onSelectVerse(sa),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? palette.accent
+                              : palette.subtleSurface,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${verse.sura}:${verse.ayah}',
+                          style: TextStyle(
+                            fontFamily: QuranTheme.displayFontFamily,
+                            fontFamilyFallback: QuranTheme.displayFontFallback,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isActive
+                                ? Colors.white
+                                : palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isBookmarked) ...[
+                            Icon(
+                              Icons.bookmark_rounded,
+                              size: 16,
+                              color: palette.accentDark,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          if (isAudio && widget.isPlaying)
+                            PlayingIndicatorBadge(
+                              label: l10n.playingNow,
+                              color: palette.accentDark,
+                              dotColor: palette.accent,
+                            ),
+                        ],
                       ),
                     ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  if (settings.showArabicInTranslation &&
+                      verse.arabicText.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Text.rich(
+                      TextSpan(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isActive
-                                  ? palette.accent
-                                  : palette.subtleSurface,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${verse.sura}:${verse.ayah}',
-                              style: TextStyle(
-                                fontFamily: QuranTheme.displayFontFamily,
-                                fontFamilyFallback:
-                                    QuranTheme.displayFontFallback,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: isActive
-                                    ? Colors.white
-                                    : palette.textSecondary,
-                              ),
+                          TextSpan(
+                            text: '${verse.arabicText} ',
+                            style: QuranTheme.arabicCalligraphyStyle(
+                              fontSize: settings.arabicFontSize,
+                              height: 2.0,
+                              color: palette.textPrimary,
                             ),
                           ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (isBookmarked) ...[
-                                Icon(
-                                  Icons.bookmark_rounded,
-                                  size: 16,
-                                  color: palette.accentDark,
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                              if (isAudio && widget.isPlaying)
-                                PlayingIndicatorBadge(
-                                  label: l10n.playingNow,
-                                  color: palette.accentDark,
-                                  dotColor: palette.accent,
-                                ),
-                            ],
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: AyahEndBadge(
+                              ayah: verse.ayah,
+                              isActive: isActive,
+                              activeColor: palette.accent,
+                              inactiveBgColor: widget.isDarkUi
+                                  ? palette.accent.withValues(alpha: 0.2)
+                                  : palette.accent.withValues(alpha: 0.12),
+                              inactiveTextColor: palette.textPrimary,
+                            ),
                           ),
                         ],
                       ),
-                      if (settings.showArabicInTranslation &&
-                          verse.arabicText.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '${verse.arabicText} ',
-                                style: QuranTheme.arabicCalligraphyStyle(
-                                  fontSize: settings.arabicFontSize,
-                                  height: 2.0,
-                                  color: palette.textPrimary,
-                                ),
-                              ),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: AyahEndBadge(
-                                  ayah: verse.ayah,
-                                  isActive: isActive,
-                                  activeColor: palette.accent,
-                                  inactiveBgColor: widget.isDarkUi
-                                      ? palette.accent.withValues(alpha: 0.2)
-                                      : palette.accent.withValues(alpha: 0.12),
-                                  inactiveTextColor: palette.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          textDirection: TextDirection.rtl,
-                          textAlign: TextAlign.right,
-                        ),
-                      ],
-                      for (final tr in verse.translations) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          tr.translatorName,
-                          style: TextStyle(
-                            fontFamily: QuranTheme.uiFontFamily,
-                            fontFamilyFallback: QuranTheme.uiFontFallback,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: palette.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          tr.text.text,
-                          style: TextStyle(
-                            fontFamily: QuranTheme.uiFontFamily,
-                            fontFamilyFallback: QuranTheme.uiFontFallback,
-                            fontSize: settings.translationFontSize,
-                            height: 1.6,
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                    ),
+                  ],
+                  for (final tr in verse.translations) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      tr.translatorName,
+                      style: TextStyle(
+                        fontFamily: QuranTheme.uiFontFamily,
+                        fontFamilyFallback: QuranTheme.uiFontFallback,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      tr.text.text,
+                      style: TextStyle(
+                        fontFamily: QuranTheme.uiFontFamily,
+                        fontFamilyFallback: QuranTheme.uiFontFallback,
+                        fontSize: settings.translationFontSize,
+                        height: 1.6,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             );
 
-            if (verse.ayah == 1) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SurahOpeningBanner(
-                    sura: verse.sura,
-                    arabicFontSize: settings.arabicFontSize,
-                    textColor: palette.textPrimary,
-                    mutedColor: palette.textMuted,
-                    borderColor: palette.border,
-                    accentColor: palette.accentDark,
-                    backgroundColor: palette.surface,
-                  ),
-                  card,
-                ],
-              );
-            }
-            return card;
+            final itemWidget = verse.ayah == 1
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SurahOpeningBanner(
+                        sura: verse.sura,
+                        arabicFontSize: settings.arabicFontSize,
+                        textColor: palette.textPrimary,
+                        mutedColor: palette.textMuted,
+                        borderColor: palette.border,
+                        accentColor: palette.accentDark,
+                        backgroundColor: palette.surface,
+                      ),
+                      card,
+                    ],
+                  )
+                : card;
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: bottomGap),
+              child: itemWidget,
+            );
           },
         ),
       ),

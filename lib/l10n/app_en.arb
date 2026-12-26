@@ -442,5 +442,13 @@
     "placeholders": {
       "surah": { "type": "String" }
     }
-  }
+  },
+  "openPageAction": "Open Page {page}",
+  "@openPageAction": {
+    "placeholders": {
+      "page": { "type": "int" }
+    }
+  },
+  "quickActionsTooltip": "Quick Actions",
+  "recentPagesTooltip": "Recent pages"
 }

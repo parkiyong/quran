@@ -13,6 +13,7 @@ import 'package:quran/l10n/generated/app_localizations.dart';
 import 'package:quran/ui/app_scope.dart';
 import 'package:quran/ui/home/home_widgets.dart';
 import 'package:quran/ui/home/quran_home_screen.dart';
+import 'package:quran/ui/m3e/m3e_primitives.dart';
 import 'package:quran/ui/settings/reader_appearance_settings.dart';
 import 'package:quran/ui/theme/quran_theme.dart';
 
@@ -287,8 +288,12 @@ void main() {
   );
 
   testWidgets(
-    'Bento Hero adapts between mobile stacked and tablet side-by-side layout and updates on Recent chip tap',
+    'Hero SplitButton Resume + Recent dropdown, single-column segmented list, and ExpandableFabMenu work',
     (tester) async {
+      int? openedPage;
+      var audioManagerOpened = 0;
+      var settingsOpened = 0;
+
       // Mobile portrait (~390px)
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -301,73 +306,95 @@ void main() {
       deps.bookmarksStore.recordRecentPage(77);
       deps.bookmarksStore.recordRecentPage(2);
 
-      await tester.pumpWidget(buildHome());
+      await tester.pumpWidget(
+        buildHome(
+          onOpenPage: (p, _) => openedPage = p,
+          onOpenAudioManager: () => audioManagerOpened++,
+          onOpenSettings: () => settingsOpened++,
+        ),
+      );
       await _pumpHome(tester);
 
       expect(find.text('CONTINUE READING'), findsOneWidget);
       expect(find.text('Surah Al-Baqarah'), findsOneWidget);
-      expect(find.text("Ayah 1–5 • Juz' 1"), findsOneWidget);
-      expect(find.text('RECENT'), findsOneWidget);
-      expect(find.text('7d streak'), findsOneWidget);
-      expect(find.text('80%'), findsOneWidget);
-      expect(find.text('Daily reading goal'), findsOneWidget);
-      expect(find.text('Tap to listen'), findsOneWidget);
+      expect(find.text("Page 2 • Ayah 1–5 • Juz' 1"), findsOneWidget);
+      expect(find.byType(SplitButton), findsOneWidget);
+      expect(find.byType(ConnectedButtonGroup), findsWidgets);
+      expect(find.byType(ExpandableFabMenu), findsOneWidget);
 
-      final heroRectMobile = tester.getRect(
-        find.byType(ContinueReadingHeroCard),
+      // Single-column segmented list with 2dp gap on mobile
+      final c1Mobile = tester.getRect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('surah_card_1')),
+          matching: find.byType(SegmentedListItem),
+        ),
       );
-      final goalRectMobile = tester.getRect(
-        find.byKey(const ValueKey('home_daily_goal_tile')),
+      final c2Mobile = tester.getRect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('surah_card_2')),
+          matching: find.byType(SegmentedListItem),
+        ),
       );
-      final audioRectMobile = tester.getRect(
-        find.byKey(const ValueKey('home_quick_audio_tile')),
-      );
+      expect(c1Mobile.left, closeTo(c2Mobile.left, 0.5));
+      expect(c2Mobile.top - c1Mobile.bottom, closeTo(M3EShapes.groupGap, 0.5));
 
-      // Stacked vertically on mobile, mini tiles side-by-side.
-      expect(goalRectMobile.top, greaterThan(heroRectMobile.bottom - 1));
-      expect((goalRectMobile.top - audioRectMobile.top).abs(), lessThan(2));
-      expect(goalRectMobile.right, lessThan(audioRectMobile.left));
+      // Open SplitButton dropdown and select Page 77.
+      await tester.tap(find.byKey(const ValueKey('home_recent_pages_dropdown')));
+      await _pumpHome(tester);
+      expect(find.byKey(const ValueKey('home_recent_pages_menu')), findsOneWidget);
 
-      // Tapping Recent chip dynamically updates hero card state.
       await tester.tap(find.byKey(const ValueKey('hero_recent_page_77')));
       await _pumpHome(tester);
+      expect(find.byKey(const ValueKey('home_recent_pages_menu')), findsNothing);
       expect(find.text('Surah An-Nisāʾ'), findsOneWidget);
 
-      // Quick Audio tile toggles playback and equalizer.
-      await tester.tap(find.byKey(const ValueKey('home_quick_audio_tile')));
+      // ExpandableFabMenu reveals quick-action pills and fires actions.
+      await tester.tap(find.byKey(const ValueKey('home_fab_button')));
       await _pumpHome(tester);
-      expect(find.textContaining('Reciting •'), findsOneWidget);
-      expect(find.byType(AnimatedEqualizerBars), findsOneWidget);
-      expect(find.textContaining('Playing An-Nisāʾ'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_fab_open_last_page')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_fab_audio_manager')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_fab_settings')), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('home_quick_audio_tile')));
+      await tester.tap(find.byKey(const ValueKey('home_fab_audio_manager')));
       await _pumpHome(tester);
-      expect(find.text('Tap to listen'), findsOneWidget);
+      expect(audioManagerOpened, 1);
 
-      // Tablet/wide (~768px)
+      await tester.tap(find.byKey(const ValueKey('home_fab_button')));
+      await _pumpHome(tester);
+      await tester.tap(find.byKey(const ValueKey('home_fab_settings')));
+      await _pumpHome(tester);
+      expect(settingsOpened, 1);
+
+      await tester.tap(find.byKey(const ValueKey('home_fab_button')));
+      await _pumpHome(tester);
+      await tester.tap(find.byKey(const ValueKey('home_fab_open_last_page')));
+      await _pumpHome(tester);
+      expect(openedPage, 77);
+
+      // Tablet/wide (~768px) remains unified single-column segmented list.
       tester.view.physicalSize = const Size(768, 1024);
       await _pumpHome(tester);
 
-      final heroRectWide = tester.getRect(find.byType(ContinueReadingHeroCard));
-      final goalRectWide = tester.getRect(
-        find.byKey(const ValueKey('home_daily_goal_tile')),
+      final c1Wide = tester.getRect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('surah_card_1')),
+          matching: find.byType(SegmentedListItem),
+        ),
       );
-      final audioRectWide = tester.getRect(
-        find.byKey(const ValueKey('home_quick_audio_tile')),
+      final c2Wide = tester.getRect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('surah_card_2')),
+          matching: find.byType(SegmentedListItem),
+        ),
       );
-
-      // Hero on left (flex: 2), stacked mini tiles on right (flex: 1).
-      expect(heroRectWide.width, greaterThan(goalRectWide.width * 1.6));
-      expect(goalRectWide.left, greaterThan(heroRectWide.right - 1));
-      expect(audioRectWide.top, greaterThan(goalRectWide.bottom - 1));
-
-      // 2-column SliverGrid on wide screens.
-      expect(find.byType(SliverGrid), findsOneWidget);
+      expect(c1Wide.left, closeTo(c2Wide.left, 0.5));
+      expect(c2Wide.top - c1Wide.bottom, closeTo(M3EShapes.groupGap, 0.5));
+      expect(c1Wide.width, lessThanOrEqualTo(768.0));
     },
   );
 
   testWidgets(
-    'Surah cards use Outfit + RTL IBM Plex Sans Arabic, toggle bookmarks, and open Reader Preview sheet',
+    'Surah cards use M3ShapeBadge + Outfit + RTL IBM Plex Sans Arabic, tap opens reader, and long-press opens preview sheet',
     (tester) async {
       tester.view.physicalSize = const Size(768, 1024);
       tester.view.devicePixelRatio = 1.0;
@@ -379,7 +406,8 @@ void main() {
       );
       await _pumpHome(tester);
 
-      // Zero-padded badge & IBM Plex Sans Arabic RTL title.
+      // Zero-padded scalloped badge & IBM Plex Sans Arabic RTL title.
+      expect(find.byType(M3ShapeBadge), findsWidgets);
       expect(find.text('01'), findsOneWidget);
       expect(find.text('02'), findsOneWidget);
 
@@ -400,15 +428,20 @@ void main() {
       );
       expect(fatihahLatin.style?.fontFamily, QuranTheme.displayFontFamily);
 
-      // Toggle bookmark on Surah 2 -> Saved (1).
-      expect(find.text('Saved (0)'), findsOneWidget);
+      // Toggle bookmark on Surah 2.
+      expect(find.text('Bookmarks'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('surah_bookmark_2')));
       await _pumpHome(tester);
-      expect(find.text('Saved (1)'), findsOneWidget);
+      expect(deps.bookmarksStore.bookmarks, hasLength(1));
       expect(find.text('Saved to bookmarks'), findsOneWidget);
 
-      // Open Reader Preview bottom sheet by tapping Surah 1 card.
+      // Tapping Surah 1 opens Reader directly.
       await tester.tap(find.byKey(const ValueKey('surah_card_1')));
+      await _pumpHome(tester);
+      expect(openedPage, 1);
+
+      // Long-pressing Surah 1 opens Reader Preview bottom sheet.
+      await tester.longPress(find.byKey(const ValueKey('surah_card_1')));
       await _pumpHome(tester);
 
       expect(find.byKey(const ValueKey('surah_preview_sheet')), findsOneWidget);
@@ -419,26 +452,24 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('preview_sheet_bookmark')));
       await _pumpHome(tester);
       expect(find.text('Bookmarked'), findsOneWidget);
-      expect(find.text('Saved (2)'), findsOneWidget);
+      expect(deps.bookmarksStore.bookmarks, hasLength(2));
 
-      // Listen button starts Quick Audio and closes sheet.
+      // Listen button starts recitation and closes sheet.
       await tester.tap(find.byKey(const ValueKey('preview_sheet_listen')));
       await _pumpHome(tester);
       expect(find.byKey(const ValueKey('surah_preview_sheet')), findsNothing);
       expect(find.text('Reciting Surah Al-Fātihah'), findsOneWidget);
 
-      // Resume button opens preview sheet, Open Reader triggers navigation callback.
+      // Resume CTA triggers navigation callback directly.
+      openedPage = null;
       await tester.tap(find.byKey(const ValueKey('home_continue_reading_card')));
-      await _pumpHome(tester);
-      expect(find.byKey(const ValueKey('surah_preview_sheet')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('preview_sheet_open_reader')));
       await _pumpHome(tester);
       expect(openedPage, 1);
     },
   );
 
   testWidgets(
-    'Tabs switch between Surahs, Juz with inline quarters, and Saved with tags',
+    'Tabs switch between Surahs, Juz with inline quarters, and Bookmarks with tags',
     (tester) async {
       int? openedPage;
       SuraAyah? openedVerse;
@@ -479,11 +510,11 @@ void main() {
       expect(openedPage, 1);
       expect(openedVerse, const SuraAyah(1, 1));
 
-      // Switch to Saved (2) tab.
+      // Switch to Bookmarks tab.
       await tester.tap(find.byKey(const ValueKey('home_tab_saved')));
       await _pumpHome(tester);
 
-      expect(find.text('Saved (2)'), findsOneWidget);
+      expect(find.text('Bookmarks'), findsOneWidget);
       expect(find.textContaining('Ayah 255'), findsOneWidget);
       expect(find.textContaining('Page 75'), findsOneWidget);
 

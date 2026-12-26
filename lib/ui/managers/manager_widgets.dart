@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../reader/reader_widgets.dart';
 import '../theme/quran_theme.dart';
 
@@ -231,60 +232,16 @@ class ManagerTopBar extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: palette.border),
-                            boxShadow: [
-                              BoxShadow(
-                                color: palette.cardShadow,
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (onRefresh != null)
-                                _RefreshIconButton(
-                                  buttonKey: refreshButtonKey,
-                                  tooltip: l10n.refreshCatalog,
-                                  isRefreshing: isRefreshing,
-                                  color: palette.textSecondary,
-                                  hoverColor: palette.subtleSurface,
-                                  onPressed: onRefresh!,
-                                ),
-                              Tooltip(
-                                message: l10n.toggleUiThemeTooltip,
-                                child: Material(
-                                  color: Colors.transparent,
-                                  shape: const CircleBorder(),
-                                  child: InkWell(
-                                    key: themeToggleKey,
-                                    onTap: onToggleUiTheme,
-                                    customBorder: const CircleBorder(),
-                                    hoverColor: palette.subtleSurface,
-                                    child: SizedBox(
-                                      width: 40,
-                                      height: 40,
-                                      child: Icon(
-                                        isDarkUi
-                                            ? Icons.light_mode_rounded
-                                            : Icons.dark_mode_rounded,
-                                        size: 18,
-                                        color: isDarkUi
-                                            ? const Color(0xFFFCD34D)
-                                            : palette.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        _ManagerTopBarActions(
+                          palette: palette,
+                          isDarkUi: isDarkUi,
+                          onRefresh: onRefresh,
+                          isRefreshing: isRefreshing,
+                          refreshButtonKey: refreshButtonKey,
+                          themeToggleKey: themeToggleKey,
+                          onToggleUiTheme: onToggleUiTheme,
+                          refreshTooltip: l10n.refreshCatalog,
+                          themeTooltip: l10n.toggleUiThemeTooltip,
                         ),
                       ],
                     ),
@@ -351,71 +308,120 @@ class _CircularBackButton extends StatelessWidget {
   }
 }
 
-class _RefreshIconButton extends StatefulWidget {
-  const _RefreshIconButton({
-    required this.tooltip,
-    required this.isRefreshing,
-    required this.color,
-    required this.hoverColor,
-    required this.onPressed,
-    this.buttonKey,
+class _ManagerTopBarActions extends StatefulWidget {
+  const _ManagerTopBarActions({
+    required this.palette,
+    required this.isDarkUi,
+    required this.onToggleUiTheme,
+    required this.refreshTooltip,
+    required this.themeTooltip,
+    this.onRefresh,
+    this.isRefreshing = false,
+    this.refreshButtonKey,
+    this.themeToggleKey,
   });
 
-  final Key? buttonKey;
-  final String tooltip;
+  final QuranReaderPalette palette;
+  final bool isDarkUi;
+  final VoidCallback? onRefresh;
   final bool isRefreshing;
-  final Color color;
-  final Color hoverColor;
-  final VoidCallback onPressed;
+  final Key? refreshButtonKey;
+  final Key? themeToggleKey;
+  final VoidCallback onToggleUiTheme;
+  final String refreshTooltip;
+  final String themeTooltip;
 
   @override
-  State<_RefreshIconButton> createState() => _RefreshIconButtonState();
+  State<_ManagerTopBarActions> createState() => _ManagerTopBarActionsState();
 }
 
-class _RefreshIconButtonState extends State<_RefreshIconButton> {
+class _ManagerTopBarActionsState extends State<_ManagerTopBarActions> {
   double _turns = 0;
 
   @override
-  void didUpdateWidget(covariant _RefreshIconButton oldWidget) {
+  void didUpdateWidget(covariant _ManagerTopBarActions oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isRefreshing && !oldWidget.isRefreshing) {
       _turns += 1;
     }
   }
 
-  void _handleTap() {
+  void _handleRefresh() {
     setState(() => _turns += 1);
-    widget.onPressed();
+    widget.onRefresh?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: widget.tooltip,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          key: widget.buttonKey,
-          onTap: _handleTap,
-          customBorder: const CircleBorder(),
-          hoverColor: widget.hoverColor,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: AnimatedRotation(
-              turns: _turns,
-              duration: const Duration(milliseconds: 500),
-              curve: Curves.easeOutCubic,
-              child: Icon(
-                Icons.refresh_rounded,
-                size: 18,
-                color: widget.color,
+    final themeColor = widget.isDarkUi
+        ? const Color(0xFFFCD34D)
+        : widget.palette.textSecondary;
+    final themeIcon = widget.isDarkUi
+        ? Icons.light_mode_rounded
+        : Icons.dark_mode_rounded;
+
+    if (widget.onRefresh == null) {
+      return Tooltip(
+        message: widget.themeTooltip,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: widget.palette.connectedTonalBg,
+            shape: BoxShape.circle,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: widget.themeToggleKey,
+              onTap: widget.onToggleUiTheme,
+              customBorder: const CircleBorder(),
+              hoverColor: widget.palette.subtleSurface,
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(themeIcon, size: 18, color: themeColor),
               ),
             ),
           ),
         ),
-      ),
+      );
+    }
+
+    return ConnectedButtonGroup(
+      variant: ConnectedButtonVariant.tonal,
+      palette: widget.palette,
+      items: [
+        ConnectedButtonItem(
+          key: widget.refreshButtonKey,
+          tooltip: widget.refreshTooltip,
+          width: 40,
+          minHeight: 40,
+          onTap: _handleRefresh,
+          child: AnimatedRotation(
+            turns: _turns,
+            duration: M3EMotion.durationFor(
+              context,
+              const Duration(milliseconds: 500),
+            ),
+            curve: Curves.easeOutCubic,
+            child: Icon(
+              Icons.refresh_rounded,
+              size: 18,
+              color: widget.palette.textSecondary,
+            ),
+          ),
+        ),
+        ConnectedButtonItem(
+          key: widget.themeToggleKey,
+          tooltip: widget.themeTooltip,
+          icon: themeIcon,
+          iconSize: 18,
+          width: 40,
+          minHeight: 40,
+          inactiveForegroundColor: themeColor,
+          onTap: widget.onToggleUiTheme,
+        ),
+      ],
     );
   }
 }
@@ -670,15 +676,15 @@ class ManagerSearchFilterStrip extends StatelessWidget {
                         onPressed: onClearQuery,
                       ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                   borderSide: BorderSide(color: palette.border),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                   borderSide: BorderSide(color: palette.accent, width: 1.5),
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                   borderSide: BorderSide(color: palette.border),
                 ),
               ),
@@ -686,107 +692,22 @@ class ManagerSearchFilterStrip extends StatelessWidget {
           },
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (var i = 0; i < filters.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                _FilterPill(
-                  key: ValueKey('${chipKeyPrefix}_${filters[i].id}'),
-                  label: filters[i].label,
-                  selected: selectedFilterId == filters[i].id,
-                  palette: palette,
-                  isDarkUi: isDarkUi,
-                  onTap: () => onFilterSelected(filters[i].id),
-                ),
-              ],
-            ],
-          ),
+        ConnectedButtonGroup(
+          scrollable: true,
+          variant: ConnectedButtonVariant.surface,
+          palette: palette,
+          items: [
+            for (final filter in filters)
+              ConnectedButtonItem(
+                key: ValueKey('${chipKeyPrefix}_${filter.id}'),
+                label: filter.label,
+                active: selectedFilterId == filter.id,
+                minHeight: 40,
+                onTap: () => onFilterSelected(filter.id),
+              ),
+          ],
         ),
       ],
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.palette,
-    required this.isDarkUi,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final QuranReaderPalette palette;
-  final bool isDarkUi;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final bgColor = selected
-        ? (isDarkUi ? const Color(0xFF10B981) : const Color(0xFF0F172A))
-        : palette.surface;
-    final fgColor = selected
-        ? (isDarkUi ? const Color(0xFF020617) : Colors.white)
-        : palette.textSecondary;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
-          hoverColor: palette.subtleSurface,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: Center(
-              widthFactor: 1.0,
-              heightFactor: 1.0,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(999),
-                  border: selected ? null : Border.all(color: palette.border),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: palette.cardShadow,
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontFamily: QuranTheme.uiFontFamily,
-                    fontFamilyFallback: QuranTheme.uiFontFallback,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: fgColor,
-                    height: 1.0,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -795,6 +716,8 @@ class _FilterPill extends StatelessWidget {
 class ManagerListCard extends StatelessWidget {
   const ManagerListCard({
     super.key,
+    this.index = 0,
+    this.total = 1,
     required this.badge,
     required this.title,
     required this.subtitle,
@@ -818,6 +741,8 @@ class ManagerListCard extends StatelessWidget {
     this.savedPillKey,
   });
 
+  final int index;
+  final int total;
   final String badge;
   final String title;
   final String subtitle;
@@ -846,421 +771,333 @@ class ManagerListCard extends StatelessWidget {
     final isDownloaded = status == ManagerItemStatus.downloaded;
     final isWide = MediaQuery.sizeOf(context).width >= 640;
 
-    final cardBg = isDownloaded
-        ? (isDarkUi ? const Color(0x0F10B981) : const Color(0x66ECFDF5))
-        : palette.surface;
-    final cardBorder = isDownloaded
-        ? (isDarkUi ? const Color(0x4D10B981) : const Color(0x5910B981))
-        : palette.border;
-
-    final badgeBg = isDownloaded
-        ? palette.accent
-        : (isDarkUi ? const Color(0x0FFFFFFF) : const Color(0xFFF1F5F9));
-    final badgeFg = isDownloaded
-        ? Colors.white
-        : (isDarkUi ? const Color(0xFFE2E8F0) : const Color(0xFF334155));
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
+    return SegmentedListItem(
+      index: index,
+      total: total,
+      isActive: isDownloaded,
+      palette: palette,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: palette.cardShadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Left squircle badge
-                AnimatedContainer(
-                  key: badgeKey,
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
-                  width: 44,
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: isDownloaded
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x4010B981),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      badge,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Left scalloped Cookie-8 badge
+              M3ShapeBadge(
+                key: badgeKey,
+                label: badge,
+                active: isDownloaded,
+                isDarkUi: isDarkUi,
+              ),
+              const SizedBox(width: 12),
+              // Middle title & subtitle
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
                       maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: QuranTheme.displayFontFamily,
                         fontFamilyFallback: QuranTheme.displayFontFallback,
-                        fontSize: 13,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: badgeFg,
+                        letterSpacing: context.isArabicLocale ? 0 : -0.2,
+                        color: palette.textPrimary,
+                        height: 1.25,
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Middle title & subtitle
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                    const SizedBox(height: 2),
+                    if (isArabicSubtitle)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          subtitle,
+                          textDirection: TextDirection.rtl,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: QuranTheme.arabicUiStyle(
+                            fontSize: 14,
+                            height: 1.25,
+                            fontWeight: FontWeight.w500,
+                            color: palette.textMuted,
+                          ),
+                        ),
+                      )
+                    else
                       Text(
-                        title,
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: QuranTheme.displayFontFamily,
-                          fontFamilyFallback: QuranTheme.displayFontFallback,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: context.isArabicLocale ? 0 : -0.2,
-                          color: palette.textPrimary,
-                          height: 1.25,
+                          fontFamily: QuranTheme.uiFontFamily,
+                          fontFamilyFallback: QuranTheme.uiFontFallback,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: palette.textMuted,
+                          height: 1.3,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      if (isArabicSubtitle)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            subtitle,
-                            textDirection: TextDirection.rtl,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: QuranTheme.arabicUiStyle(
-                              fontSize: 14,
-                              height: 1.25,
-                              fontWeight: FontWeight.w500,
-                              color: palette.textMuted,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Right 3-state action area
+              switch (status) {
+                ManagerItemStatus.notDownloaded => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isWide && metaChip != null && metaChip!.isNotEmpty) ...[
+                      Text(
+                        metaChip!,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: QuranTheme.uiFontFamily,
+                          fontFamilyFallback: QuranTheme.uiFontFallback,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: palette.textMuted,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Semantics(
+                      button: true,
+                      label: '${l10n.download} $title',
+                      child: Tooltip(
+                        message: l10n.download,
+                        child: Material(
+                          color: isDarkUi
+                              ? const Color(0x12FFFFFF)
+                              : const Color(0xFFF1F5F9),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            key: downloadButtonKey,
+                            onTap: onDownload,
+                            customBorder: const CircleBorder(),
+                            hoverColor: palette.accent,
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Icon(
+                                Icons.download_rounded,
+                                size: 18,
+                                color: palette.textSecondary,
+                              ),
                             ),
                           ),
-                        )
-                      else
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: QuranTheme.uiFontFamily,
-                            fontFamilyFallback: QuranTheme.uiFontFallback,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: palette.textMuted,
-                            height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                ManagerItemStatus.downloading => Container(
+                  key: progressKey,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x1A10B981),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        height: 6,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: progress?.clamp(0.0, 1.0),
+                            backgroundColor: const Color(0x3310B981),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFF10B981),
+                            ),
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        progress != null
+                            ? '${(progress!.clamp(0.0, 1.0) * 100).round()}%'
+                            : '…',
+                        style: TextStyle(
+                          fontFamily: QuranTheme.displayFontFamily,
+                          fontFamilyFallback: QuranTheme.displayFontFallback,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isDarkUi
+                              ? const Color(0xFF34D399)
+                              : const Color(0xFF059669),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                // Right 3-state action area
-                switch (status) {
-                  ManagerItemStatus.notDownloaded => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isWide && metaChip != null && metaChip!.isNotEmpty) ...[
-                        Text(
-                          metaChip!,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: QuranTheme.uiFontFamily,
-                            fontFamilyFallback: QuranTheme.uiFontFallback,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: palette.textMuted,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Semantics(
-                        button: true,
-                        label: '${l10n.download} $title',
-                        child: Tooltip(
-                          message: l10n.download,
-                          child: Material(
-                            color: isDarkUi
-                                ? const Color(0x12FFFFFF)
-                                : const Color(0xFFF1F5F9),
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              key: downloadButtonKey,
-                              onTap: onDownload,
-                              customBorder: const CircleBorder(),
-                              hoverColor: palette.accent,
-                              child: SizedBox(
-                                width: 40,
-                                height: 40,
-                                child: Icon(
-                                  Icons.download_rounded,
-                                  size: 18,
-                                  color: palette.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  ManagerItemStatus.downloading => Container(
-                    key: progressKey,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0x1A10B981),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 44,
-                          height: 6,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: progress?.clamp(0.0, 1.0),
-                              backgroundColor: const Color(0x3310B981),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                Color(0xFF10B981),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          progress != null
-                              ? '${(progress!.clamp(0.0, 1.0) * 100).round()}%'
-                              : '…',
-                          style: TextStyle(
-                            fontFamily: QuranTheme.displayFontFamily,
-                            fontFamilyFallback: QuranTheme.displayFontFallback,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: isDarkUi
-                                ? const Color(0xFF34D399)
-                                : const Color(0xFF059669),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ManagerItemStatus.downloaded => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (showActiveToggle)
-                        Material(
-                          color: Colors.transparent,
+                ManagerItemStatus.downloaded => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (showActiveToggle)
+                      Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(999),
+                        child: InkWell(
+                          key: activeToggleKey,
+                          onTap: onToggleActive,
                           borderRadius: BorderRadius.circular(999),
-                          child: InkWell(
-                            key: activeToggleKey,
-                            onTap: onToggleActive,
-                            borderRadius: BorderRadius.circular(999),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 40),
-                              child: Center(
-                                widthFactor: 1.0,
-                                heightFactor: 1.0,
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  height: 32,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 40),
+                            child: Center(
+                              widthFactor: 1.0,
+                              heightFactor: 1.0,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                height: 32,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: isActive
+                                      ? palette.accent
+                                      : (isDarkUi
+                                            ? const Color(0x1AFFFFFF)
+                                            : const Color(0xCCE2E8F0)),
+                                  borderRadius: BorderRadius.circular(999),
+                                  boxShadow: isActive
+                                      ? const [
+                                          BoxShadow(
+                                            color: Color(0x3310B981),
+                                            blurRadius: 6,
+                                            offset: Offset(0, 2),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Text(
+                                  isActive ? l10n.active : l10n.enableLabel,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontFamily: QuranTheme.displayFontFamily,
+                                    fontFamilyFallback:
+                                        QuranTheme.displayFontFallback,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
                                     color: isActive
-                                        ? palette.accent
+                                        ? Colors.white
                                         : (isDarkUi
-                                              ? const Color(0x1AFFFFFF)
-                                              : const Color(0xCCE2E8F0)),
-                                    borderRadius: BorderRadius.circular(999),
-                                    boxShadow: isActive
-                                        ? const [
-                                            BoxShadow(
-                                              color: Color(0x3310B981),
-                                              blurRadius: 6,
-                                              offset: Offset(0, 2),
-                                            ),
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Text(
-                                    isActive ? l10n.active : l10n.enableLabel,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontFamily: QuranTheme.displayFontFamily,
-                                      fontFamilyFallback:
-                                          QuranTheme.displayFontFallback,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: isActive
-                                          ? Colors.white
-                                          : (isDarkUi
-                                                ? const Color(0xFFE2E8F0)
-                                                : const Color(0xFF334155)),
-                                      height: 1.0,
-                                    ),
+                                              ? const Color(0xFFE2E8F0)
+                                              : const Color(0xFF334155)),
+                                    height: 1.0,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        )
-                      else
-                        Container(
-                          key: savedPillKey,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0x2610B981),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.check_rounded,
-                                size: 13,
+                        ),
+                      )
+                    else
+                      Container(
+                        key: savedPillKey,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x2610B981),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_rounded,
+                              size: 13,
+                              color: isDarkUi
+                                  ? const Color(0xFF6EE7B7)
+                                  : const Color(0xFF047857),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l10n.savedLabel,
+                              style: TextStyle(
+                                fontFamily: QuranTheme.displayFontFamily,
+                                fontFamilyFallback:
+                                    QuranTheme.displayFontFallback,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                                 color: isDarkUi
                                     ? const Color(0xFF6EE7B7)
                                     : const Color(0xFF047857),
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                l10n.savedLabel,
-                                style: TextStyle(
-                                  fontFamily: QuranTheme.displayFontFamily,
-                                  fontFamilyFallback:
-                                      QuranTheme.displayFontFallback,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDarkUi
-                                      ? const Color(0xFF6EE7B7)
-                                      : const Color(0xFF047857),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      const SizedBox(width: 4),
-                      Semantics(
-                        button: true,
-                        label: '${l10n.delete} $title',
-                        child: Tooltip(
-                          message: l10n.delete,
-                          child: Material(
-                            color: Colors.transparent,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              key: deleteButtonKey,
-                              onTap: onDelete,
-                              customBorder: const CircleBorder(),
-                              hoverColor: const Color(0x1AEF4444),
-                              child: SizedBox(
-                                width: 40,
-                                height: 40,
-                                child: Icon(
-                                  Icons.delete_outline_rounded,
-                                  size: 18,
-                                  color: palette.textMuted,
-                                ),
+                      ),
+                    const SizedBox(width: 4),
+                    Semantics(
+                      button: true,
+                      label: '${l10n.delete} $title',
+                      child: Tooltip(
+                        message: l10n.delete,
+                        child: Material(
+                          color: Colors.transparent,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            key: deleteButtonKey,
+                            onTap: onDelete,
+                            customBorder: const CircleBorder(),
+                            hoverColor: const Color(0x1AEF4444),
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: palette.textMuted,
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                },
-              ],
-            ),
-            if (footer != null) ...[
-              const SizedBox(height: 8),
-              Divider(height: 1, thickness: 1, color: palette.subtleDivider),
-              const SizedBox(height: 6),
-              footer!,
+                    ),
+                  ],
+                ),
+              },
             ],
+          ),
+          if (footer != null) ...[
+            const SizedBox(height: 10),
+            footer!,
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// Builds a lazily virtualized 1-column (`< 768px`) or 2-column (`>= 768px`)
-/// card sliver with uniform `10px` gaps matching `grid-cols-1 md:grid-cols-2 gap-2.5`.
+/// Builds a lazily virtualized unified single-column segmented card sliver
+/// separated by uniform `2dp` gaps across both mobile and tablet viewports.
 Widget buildManagerResponsiveCardSliver({
   required BuildContext context,
   required int itemCount,
   required IndexedWidgetBuilder itemBuilder,
 }) {
-  final isTwoColumn = MediaQuery.sizeOf(context).width >= 768;
-
-  if (!isTwoColumn) {
-    return SliverList.builder(
-      itemCount: itemCount,
-      itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: itemBuilder(context, index),
-      ),
-    );
-  }
-
-  final rowCount = (itemCount + 1) ~/ 2;
   return SliverList.builder(
-    itemCount: rowCount,
-    itemBuilder: (context, rowIndex) {
-      final firstIndex = rowIndex * 2;
-      final secondIndex = firstIndex + 1;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: itemBuilder(context, firstIndex)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: secondIndex < itemCount
-                    ? itemBuilder(context, secondIndex)
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+    itemCount: itemCount,
+    itemBuilder: (context, index) => Padding(
+      padding: EdgeInsets.only(
+        bottom: index == itemCount - 1 ? 0 : M3EShapes.groupGap,
+      ),
+      child: itemBuilder(context, index),
+    ),
   );
 }
 
