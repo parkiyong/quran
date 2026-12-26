@@ -28,6 +28,12 @@ abstract class PageProvider {
 
   int get pageWidth =>
       int.tryParse(widthParam.replaceFirst('_', '')) ?? 1024;
+
+  double get estimatedImagesMb;
+  double get estimatedAyahInfoMb;
+  double get estimatedArabicDbMb;
+  double get estimatedTotalMb =>
+      estimatedImagesMb + estimatedAyahInfoMb + estimatedArabicDbMb;
 }
 
 abstract final class DefaultQariCatalog {
@@ -195,6 +201,12 @@ class MadaniPageProvider extends PageProvider {
   List<Qari> get qaris => DefaultQariCatalog.qaris;
   @override
   int get defaultQariId => 2;
+  @override
+  double get estimatedImagesMb => 52.0;
+  @override
+  double get estimatedAyahInfoMb => 4.9;
+  @override
+  double get estimatedArabicDbMb => 3.6;
 }
 
 class TajweedPageProvider extends PageProvider {
@@ -228,6 +240,12 @@ class TajweedPageProvider extends PageProvider {
   List<Qari> get qaris => DefaultQariCatalog.qaris;
   @override
   int get defaultQariId => 2;
+  @override
+  double get estimatedImagesMb => 78.5;
+  @override
+  double get estimatedAyahInfoMb => 5.2;
+  @override
+  double get estimatedArabicDbMb => 3.6;
 }
 
 class WarshPageProvider extends PageProvider {
@@ -261,6 +279,12 @@ class WarshPageProvider extends PageProvider {
   List<Qari> get qaris => DefaultQariCatalog.qaris;
   @override
   int get defaultQariId => 1;
+  @override
+  double get estimatedImagesMb => 62.4;
+  @override
+  double get estimatedAyahInfoMb => 4.8;
+  @override
+  double get estimatedArabicDbMb => 3.8;
 }
 
 class QaloonPageProvider extends PageProvider {
@@ -294,6 +318,12 @@ class QaloonPageProvider extends PageProvider {
   List<Qari> get qaris => DefaultQariCatalog.qaris;
   @override
   int get defaultQariId => 1;
+  @override
+  double get estimatedImagesMb => 58.2;
+  @override
+  double get estimatedAyahInfoMb => 4.6;
+  @override
+  double get estimatedArabicDbMb => 3.6;
 }
 
 class NaskhPageProvider extends PageProvider {
@@ -327,6 +357,12 @@ class NaskhPageProvider extends PageProvider {
   List<Qari> get qaris => DefaultQariCatalog.qaris;
   @override
   int get defaultQariId => 2;
+  @override
+  double get estimatedImagesMb => 63.6;
+  @override
+  double get estimatedAyahInfoMb => 4.8;
+  @override
+  double get estimatedArabicDbMb => 3.6;
 }
 
 abstract final class PageProviderRegistry {

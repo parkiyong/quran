@@ -214,5 +214,16 @@
   "recitingSurahToast": "تلاوة سورة {surah}",
   "openPageAction": "فتح صفحة {page}",
   "quickActionsTooltip": "إجراءات سريعة",
-  "recentPagesTooltip": "الصفحات الأخيرة"
+  "recentPagesTooltip": "الصفحات الأخيرة",
+  "mushafReadyTitle": "المصحف جاهز",
+  "startReading": "ابدأ القراءة",
+  "downloadPaused": "تم إيقاف التنزيل مؤقتاً",
+  "offlinePackageLabel": "حزمة دون اتصال",
+  "queuedLabel": "في الانتظار",
+  "packagePageImages": "صور الصفحات عالية الدقة",
+  "mushafPagesCount": "{count} صفحة",
+  "packageAyahCoordinates": "إحداثيات الآيات",
+  "packageAyahCoordinatesDetail": "اللمس ومزامنة الصوت",
+  "packageArabicDatabase": "قاعدة النص العربي",
+  "packageArabicDatabaseDetail": "البحث والنسخ دون اتصال"
 }

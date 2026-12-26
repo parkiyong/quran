@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/quran_models.dart';
@@ -719,6 +720,22 @@ abstract final class QuranTheme {
     ),
   );
 
+  static SystemUiOverlayStyle systemOverlayStyleFor({required bool isDarkUi}) {
+    final base = isDarkUi
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
+    return base.copyWith(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDarkUi ? Brightness.light : Brightness.dark,
+      statusBarBrightness: isDarkUi ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness:
+          isDarkUi ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+      systemStatusBarContrastEnforced: false,
+    );
+  }
+
   static ThemeData get light => ThemeData(
     useMaterial3: true,
     fontFamily: uiFontFamily,
@@ -730,6 +747,8 @@ abstract final class QuranTheme {
       onPrimaryContainer: Color(0xFF064E3B),
       secondary: Color(0xFF0D9488),
       onSecondary: Colors.white,
+      secondaryContainer: Color(0xFFCCFBF1),
+      onSecondaryContainer: Color(0xFF115E59),
       surface: Color(0xFFFFFFFF),
       onSurface: Color(0xFF0F172A),
       onSurfaceVariant: Color(0xFF64748B),
@@ -737,6 +756,9 @@ abstract final class QuranTheme {
       outlineVariant: Color(0xFFF1F5F9),
     ),
     scaffoldBackgroundColor: const Color(0xFFF5F7F8),
+    appBarTheme: AppBarTheme(
+      systemOverlayStyle: systemOverlayStyleFor(isDarkUi: false),
+    ),
     textTheme: _textTheme.apply(
       fontFamily: uiFontFamily,
       fontFamilyFallback: uiFontFallback,
@@ -757,6 +779,8 @@ abstract final class QuranTheme {
       onPrimaryContainer: Color(0xFFA7F3D0),
       secondary: Color(0xFF2DD4BF),
       onSecondary: Color(0xFF042F2E),
+      secondaryContainer: Color(0xFF1E293B),
+      onSecondaryContainer: Color(0xFFCCFBF1),
       surface: Color(0xFF12181E),
       onSurface: Color(0xFFF8FAFC),
       onSurfaceVariant: Color(0xFF94A3B8),
@@ -764,6 +788,9 @@ abstract final class QuranTheme {
       outlineVariant: Color(0x14FFFFFF),
     ),
     scaffoldBackgroundColor: const Color(0xFF090D10),
+    appBarTheme: AppBarTheme(
+      systemOverlayStyle: systemOverlayStyleFor(isDarkUi: true),
+    ),
     textTheme: _textTheme.apply(
       fontFamily: uiFontFamily,
       fontFamilyFallback: uiFontFallback,

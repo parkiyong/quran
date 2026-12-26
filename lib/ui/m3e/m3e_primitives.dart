@@ -1272,16 +1272,14 @@ class _WavyProgressPainter extends CustomPainter {
     final centerY = size.height / 2;
 
     // Rounded background track.
+    final trackRRect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.height / 2),
+    );
     final trackPaint = Paint()
       ..color = trackColor
       ..style = PaintingStyle.fill;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Offset.zero & size,
-        Radius.circular(size.height / 2),
-      ),
-      trackPaint,
-    );
+    canvas.drawRRect(trackRRect, trackPaint);
 
     final double startX;
     final double endX;
@@ -1313,6 +1311,7 @@ class _WavyProgressPainter extends CustomPainter {
     if (endX <= startX + 0.5) return;
 
     canvas.save();
+    canvas.clipRRect(trackRRect);
     canvas.clipRect(Rect.fromLTRB(startX, 0, endX, size.height));
 
     final amplitude = math.min(_maxAmplitude, (size.height - _strokeWidth) / 2) *

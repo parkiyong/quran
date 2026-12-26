@@ -1387,6 +1387,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recent pages'**
   String get recentPagesTooltip;
+
+  /// No description provided for @mushafReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushaf Ready'**
+  String get mushafReadyTitle;
+
+  /// No description provided for @startReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Reading'**
+  String get startReading;
+
+  /// No description provided for @downloadPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Download paused'**
+  String get downloadPaused;
+
+  /// No description provided for @offlinePackageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Package'**
+  String get offlinePackageLabel;
+
+  /// No description provided for @queuedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get queuedLabel;
+
+  /// No description provided for @packagePageImages.
+  ///
+  /// In en, this message translates to:
+  /// **'High-Res Page Images'**
+  String get packagePageImages;
+
+  /// No description provided for @mushafPagesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pages'**
+  String mushafPagesCount(int count);
+
+  /// No description provided for @packageAyahCoordinates.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah Coordinates'**
+  String get packageAyahCoordinates;
+
+  /// No description provided for @packageAyahCoordinatesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch & audio sync'**
+  String get packageAyahCoordinatesDetail;
+
+  /// No description provided for @packageArabicDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic Text Database'**
+  String get packageArabicDatabase;
+
+  /// No description provided for @packageArabicDatabaseDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline search & copy'**
+  String get packageArabicDatabaseDetail;
 }
 
 class _AppLocalizationsDelegate

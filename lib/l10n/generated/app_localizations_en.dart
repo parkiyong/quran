@@ -758,4 +758,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recentPagesTooltip => 'Recent pages';
+
+  @override
+  String get mushafReadyTitle => 'Mushaf Ready';
+
+  @override
+  String get startReading => 'Start Reading';
+
+  @override
+  String get downloadPaused => 'Download paused';
+
+  @override
+  String get offlinePackageLabel => 'Offline Package';
+
+  @override
+  String get queuedLabel => 'Queued';
+
+  @override
+  String get packagePageImages => 'High-Res Page Images';
+
+  @override
+  String mushafPagesCount(int count) {
+    return '$count pages';
+  }
+
+  @override
+  String get packageAyahCoordinates => 'Ayah Coordinates';
+
+  @override
+  String get packageAyahCoordinatesDetail => 'Touch & audio sync';
+
+  @override
+  String get packageArabicDatabase => 'Arabic Text Database';
+
+  @override
+  String get packageArabicDatabaseDetail => 'Offline search & copy';
 }

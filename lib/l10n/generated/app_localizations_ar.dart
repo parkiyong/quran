@@ -761,4 +761,39 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recentPagesTooltip => 'الصفحات الأخيرة';
+
+  @override
+  String get mushafReadyTitle => 'المصحف جاهز';
+
+  @override
+  String get startReading => 'ابدأ القراءة';
+
+  @override
+  String get downloadPaused => 'تم إيقاف التنزيل مؤقتاً';
+
+  @override
+  String get offlinePackageLabel => 'حزمة دون اتصال';
+
+  @override
+  String get queuedLabel => 'في الانتظار';
+
+  @override
+  String get packagePageImages => 'صور الصفحات عالية الدقة';
+
+  @override
+  String mushafPagesCount(int count) {
+    return '$count صفحة';
+  }
+
+  @override
+  String get packageAyahCoordinates => 'إحداثيات الآيات';
+
+  @override
+  String get packageAyahCoordinatesDetail => 'اللمس ومزامنة الصوت';
+
+  @override
+  String get packageArabicDatabase => 'قاعدة النص العربي';
+
+  @override
+  String get packageArabicDatabaseDetail => 'البحث والنسخ دون اتصال';
 }

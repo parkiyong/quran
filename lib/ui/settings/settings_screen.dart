@@ -64,6 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) async {
     final phase = deps.downloadStore.state.phase;
     if (phase == DownloadPhase.downloading ||
+        phase == DownloadPhase.paused ||
         phase == DownloadPhase.extracting) {
       widget.onOpenDataPrompt();
       return;
