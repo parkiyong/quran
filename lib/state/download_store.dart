@@ -171,9 +171,7 @@ class DownloadStore extends ChangeNotifier {
         _safeNotify();
         return false;
       }
-      if (i < steps.length - 1) {
-        completed.add(bundleStep);
-      }
+      completed.add(bundleStep);
     }
 
     _state = DownloadProgressState(
@@ -184,11 +182,7 @@ class DownloadStore extends ChangeNotifier {
       bytesDownloaded: 3,
       totalBytes: 3,
       mushafType: type,
-      completedSteps: const {
-        MushafBundleStep.images,
-        MushafBundleStep.ayahInfo,
-        MushafBundleStep.arabicDb,
-      },
+      completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
     );
     _safeNotify();
     return true;
