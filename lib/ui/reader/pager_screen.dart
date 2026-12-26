@@ -763,6 +763,10 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
   Size _imageSize = const Size(1024, 1656);
   String _imagePath = '';
   bool _imageExists = false;
+  bool _checkingImage = true;
+  int _metadataLoadToken = 0;
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
 
   @override
   void didChangeDependencies() {
@@ -779,6 +783,20 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
     }
   }
 
+  @override
+  void dispose() {
+    _disposeImageStream();
+    super.dispose();
+  }
+
+  void _disposeImageStream() {
+    if (_imageStream != null && _imageListener != null) {
+      _imageStream!.removeListener(_imageListener!);
+    }
+    _imageStream = null;
+    _imageListener = null;
+  }
+
   void _loadMetadata() {
     final deps = AppScope.of(context);
     final coords = deps.contentService.getAyahCoordinates(
@@ -792,14 +810,64 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
       widget.page,
       widget.settings.mushafType,
     );
-    final file = File(path);
-    _ayahCoords = coords;
-    _imagePath = path;
-    _imageExists = file.existsSync() && file.lengthSync() > 0;
-    _imageSize = Size(
+    final fallbackSize = Size(
       provider.pageWidth.toDouble(),
       provider.pageWidth * 1.617,
     );
+    final pathChanged = path != _imagePath;
+
+    _ayahCoords = coords;
+    _imagePath = path;
+    if (pathChanged) {
+      _disposeImageStream();
+      _imageSize = fallbackSize;
+      _imageExists = false;
+      _checkingImage = true;
+      final token = ++_metadataLoadToken;
+      _resolveImageMetadataAsync(path, token);
+    }
+  }
+
+  Future<void> _resolveImageMetadataAsync(String path, int token) async {
+    final file = File(path);
+    var exists = false;
+    try {
+      if (await file.exists()) {
+        exists = await file.length() > 0;
+      }
+    } catch (_) {
+      exists = false;
+    }
+    if (!mounted || token != _metadataLoadToken) return;
+
+    setState(() {
+      _imageExists = exists;
+      _checkingImage = false;
+    });
+
+    if (!exists) return;
+
+    _disposeImageStream();
+    final stream = FileImage(file).resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (ImageInfo info, bool _) {
+        final actualSize = Size(
+          info.image.width.toDouble(),
+          info.image.height.toDouble(),
+        );
+        info.dispose();
+        if (!mounted || token != _metadataLoadToken) return;
+        if (actualSize.width > 0 &&
+            actualSize.height > 0 &&
+            actualSize != _imageSize) {
+          setState(() => _imageSize = actualSize);
+        }
+      },
+      onError: (Object _, StackTrace? _) {},
+    );
+    _imageStream = stream;
+    _imageListener = listener;
+    stream.addListener(listener);
   }
 
   void _handleLongPress(Offset localPos, Size boxSize) {
@@ -912,7 +980,9 @@ class _MushafPageSurfaceState extends State<_MushafPageSurface> {
                 ),
               ),
             Expanded(
-              child: !_imageExists
+              child: _checkingImage
+                  ? const SizedBox.shrink()
+                  : !_imageExists
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),

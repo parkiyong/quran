@@ -150,7 +150,7 @@ class _ClampedBorderRadiusTween extends Tween<BorderRadius> {
 
 /// Reusable spring-morphing container that animates its border radius safely
 /// under an overshoot spring curve without causing layout shifts.
-class M3EMorphingSurface extends StatelessWidget {
+class M3EMorphingSurface extends StatefulWidget {
   const M3EMorphingSurface({
     super.key,
     required this.borderRadius,
@@ -165,16 +165,67 @@ class M3EMorphingSurface extends StatelessWidget {
   final Widget Function(BuildContext context, BorderRadius animatedRadius) builder;
 
   @override
-  Widget build(BuildContext context) {
-    final effectiveDuration = M3EMotion.durationFor(context, duration);
-    if (effectiveDuration == Duration.zero) {
-      return builder(context, borderRadius);
+  State<M3EMorphingSurface> createState() => _M3EMorphingSurfaceState();
+}
+
+class _M3EMorphingSurfaceState extends State<M3EMorphingSurface>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late CurvedAnimation _animation;
+  late _ClampedBorderRadiusTween _tween;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    _animation = CurvedAnimation(parent: _controller, curve: widget.curve);
+    _tween = _ClampedBorderRadiusTween(
+      begin: widget.borderRadius,
+      end: widget.borderRadius,
+    );
+    _controller.value = 1.0;
+  }
+
+  @override
+  void didUpdateWidget(covariant M3EMorphingSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.curve != widget.curve) {
+      _animation.dispose();
+      _animation = CurvedAnimation(parent: _controller, curve: widget.curve);
     }
-    return TweenAnimationBuilder<BorderRadius>(
-      tween: _ClampedBorderRadiusTween(begin: borderRadius, end: borderRadius),
-      duration: effectiveDuration,
-      curve: curve,
-      builder: (context, value, _) => builder(context, value),
+    if (oldWidget.borderRadius != widget.borderRadius) {
+      final effectiveDuration = M3EMotion.durationFor(context, widget.duration);
+      final current = _tween.evaluate(_animation);
+      _tween = _ClampedBorderRadiusTween(
+        begin: current,
+        end: widget.borderRadius,
+      );
+      if (effectiveDuration == Duration.zero) {
+        _controller.value = 1.0;
+      } else {
+        _controller.duration = effectiveDuration;
+        _controller.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _animation.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveDuration = M3EMotion.durationFor(context, widget.duration);
+    if (effectiveDuration == Duration.zero) {
+      return widget.builder(context, widget.borderRadius);
+    }
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, _) =>
+          widget.builder(context, _tween.evaluate(_animation)),
     );
   }
 }

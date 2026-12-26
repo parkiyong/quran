@@ -73,6 +73,8 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
           }
         },
       );
+    } catch (_) {
+      ok = false;
     } finally {
       if (mounted) {
         setState(() => _progressBySura.remove(key));
