@@ -19,4 +19,14 @@ extension BuildContextL10n on BuildContext {
       PageAppearance.night => l10n.themeNight,
     };
   }
+
+  String pageAppearanceShortLabel(PageAppearance appearance) {
+    return switch (appearance) {
+      PageAppearance.lightCream => l10n.themeSwatchCream,
+      PageAppearance.white => l10n.themeSwatchWhite,
+      PageAppearance.sepia => l10n.themeSwatchSepia,
+      PageAppearance.green => l10n.themeSwatchMint,
+      PageAppearance.night => l10n.themeSwatchNight,
+    };
+  }
 }

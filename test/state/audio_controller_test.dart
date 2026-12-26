@@ -21,6 +21,7 @@ class _FakeAudioPlayer implements AudioPlayerAdapter {
   double lastSpeed = 1.0;
   bool playing = false;
   int positionMs = 0;
+  int? durationMs;
   void Function()? _onCompletion;
   Completer<void>? playGate;
   Completer<int>? positionGate;
@@ -77,6 +78,9 @@ class _FakeAudioPlayer implements AudioPlayerAdapter {
     }
     return positionMs;
   }
+
+  @override
+  Future<int?> getDurationMs() async => durationMs;
 
   @override
   Future<void> dispose() async => playing = false;
@@ -177,10 +181,11 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 160));
     expect(controller.state.currentVerse, const SuraAyah(114, 2));
 
-    // Crossing threshold to ayah 6 updates currentVerse.
+    // Crossing threshold to ayah 6 updates currentVerse and resets ayahProgress.
     fakePlayer.positionMs = 5100;
     await Future<void>.delayed(const Duration(milliseconds: 160));
     expect(controller.state.currentVerse, const SuraAyah(114, 6));
+    expect(controller.state.ayahProgress, 0.0);
 
     // Configure 1x verse repeat on the last ayah of the sura and trigger completion.
     controller.cycleVerseRepeat();
@@ -193,6 +198,39 @@ void main() {
     fakePlayer.triggerComplete();
     await Future<void>.delayed(Duration.zero);
     expect(controller.state.phase, PlaybackPhase.idle);
+    expect(controller.state.ayahProgress, 0.0);
+  });
+
+  test('ayahProgress tracks mid-ayah progress for gapless and gapped playback', () async {
+    // Gapless progress using timing DB end timestamp
+    final gaplessQari = DefaultQariCatalog.qaris.firstWhere((q) => q.isGapless);
+    final fm = QuranFileManager(rootDirectoryPath: tempDir.path);
+    final dbPath = fm.getGaplessTimingDbPath(gaplessQari.db ?? gaplessQari.path);
+    final db = sqlite3.open(dbPath);
+    db.execute('CREATE TABLE timings (sura INTEGER, ayah INTEGER, time INTEGER)');
+    db.execute('INSERT INTO timings VALUES (114, 1, 0), (114, 2, 1000), (114, 3, 5000), (114, 999, 7000)');
+    db.dispose();
+
+    await controller.selectQari(gaplessQari);
+    await controller.playFrom(const SuraAyah(114, 2), end: const SuraAyah(114, 3));
+    fakePlayer.positionMs = 3000;
+    await Future<void>.delayed(const Duration(milliseconds: 160));
+    expect(controller.state.ayahProgress, closeTo(0.5, 0.01));
+
+    await controller.stop();
+    expect(controller.state.ayahProgress, 0.0);
+
+    // Gapped progress using player duration
+    final gappedQari = DefaultQariCatalog.qaris.firstWhere((q) => !q.isGapless);
+    fakePlayer.durationMs = 4000;
+    await controller.selectQari(gappedQari);
+    await controller.playFrom(const SuraAyah(1, 1), end: const SuraAyah(1, 2));
+    fakePlayer.positionMs = 1000;
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(controller.state.ayahProgress, closeTo(0.25, 0.01));
+
+    await controller.stop();
+    expect(controller.state.ayahProgress, 0.0);
   });
 
   test('dispose while play is pending does not throw notifyListeners after dispose', () async {

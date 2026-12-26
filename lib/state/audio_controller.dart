@@ -25,6 +25,7 @@ class AudioPlaybackState {
     this.verseRepeatCount = 0,
     this.rangeRepeatCount = 0,
     this.currentPositionMs = 0,
+    this.ayahProgress = 0.0,
   });
 
   final PlaybackPhase phase;
@@ -37,6 +38,7 @@ class AudioPlaybackState {
   final int verseRepeatCount;
   final int rangeRepeatCount;
   final int currentPositionMs;
+  final double ayahProgress;
 
   bool get isPlaying => phase == PlaybackPhase.playing;
   bool get isPaused => phase == PlaybackPhase.paused;
@@ -56,6 +58,7 @@ class AudioPlaybackState {
     int? verseRepeatCount,
     int? rangeRepeatCount,
     int? currentPositionMs,
+    double? ayahProgress,
   }) {
     return AudioPlaybackState(
       phase: phase ?? this.phase,
@@ -76,6 +79,7 @@ class AudioPlaybackState {
       verseRepeatCount: verseRepeatCount ?? this.verseRepeatCount,
       rangeRepeatCount: rangeRepeatCount ?? this.rangeRepeatCount,
       currentPositionMs: currentPositionMs ?? this.currentPositionMs,
+      ayahProgress: ayahProgress ?? this.ayahProgress,
     );
   }
 }
@@ -228,6 +232,7 @@ class AudioController extends ChangeNotifier {
         startVerse: start,
         endVerse: targetEnd,
         currentVerse: start,
+        ayahProgress: 0.0,
         statusMessage: 'Preparing recitation...',
       ),
     );
@@ -285,6 +290,7 @@ class AudioController extends ChangeNotifier {
         statusMessage: null,
         currentVerse: null,
         currentPositionMs: 0,
+        ayahProgress: 0.0,
       ),
     );
   }
@@ -299,6 +305,7 @@ class AudioController extends ChangeNotifier {
       _state.copyWith(
         phase: PlaybackPhase.loading,
         currentVerse: verse,
+        ayahProgress: 0.0,
         statusMessage: 'Loading ${qari.name}...',
       ),
     );
@@ -413,9 +420,11 @@ class AudioController extends ChangeNotifier {
       try {
         final pos = await _player.getCurrentPositionMs();
         if (_disposed || gen != _playbackGen || !_player.isPlaying) return;
-        _emit(_state.copyWith(currentPositionMs: pos));
 
-        if (timings.isEmpty || timingDb == null) return;
+        if (timings.isEmpty || timingDb == null) {
+          _emit(_state.copyWith(currentPositionMs: pos));
+          return;
+        }
         final detectedAyah = timingDb.findAyahAtTimeMs(timings, pos);
         final current = _state.currentVerse;
         if (detectedAyah != null &&
@@ -450,9 +459,32 @@ class AudioController extends ChangeNotifier {
           }
 
           _remainingVerseRepeats = _state.verseRepeatCount;
-          _emit(_state.copyWith(currentVerse: newVerse));
+          _emit(
+            _state.copyWith(
+              currentVerse: newVerse,
+              currentPositionMs: pos,
+              ayahProgress: 0.0,
+            ),
+          );
           _notifyVerseChanged(newVerse);
+          return;
         }
+
+        var progress = _state.ayahProgress;
+        if (current != null && current.sura == sura) {
+          final startMs = timingDb.findStartTimeMsForAyah(
+            timings,
+            current.ayah,
+          );
+          final endMs =
+              timingDb.findEndTimeMsForAyah(timings, current.ayah) ??
+              await _player.getDurationMs();
+          if (_disposed || gen != _playbackGen || !_player.isPlaying) return;
+          if (endMs != null && endMs > startMs) {
+            progress = ((pos - startMs) / (endMs - startMs)).clamp(0.0, 1.0);
+          }
+        }
+        _emit(_state.copyWith(currentPositionMs: pos, ayahProgress: progress));
       } finally {
         _isTicking = false;
       }
@@ -484,6 +516,7 @@ class AudioController extends ChangeNotifier {
     );
     if (_disposed || gen != _playbackGen) return;
     if (_state.phase != PlaybackPhase.error) {
+      int? cachedDurationMs;
       _emit(_state.copyWith(phase: PlaybackPhase.playing, statusMessage: null));
       _trackerTimer = Timer.periodic(const Duration(milliseconds: 150), (
         _,
@@ -498,7 +531,17 @@ class AudioController extends ChangeNotifier {
         try {
           final pos = await _player.getCurrentPositionMs();
           if (_disposed || gen != _playbackGen || !_player.isPlaying) return;
-          _emit(_state.copyWith(currentPositionMs: pos));
+          if (cachedDurationMs == null || cachedDurationMs! <= 0) {
+            cachedDurationMs = await _player.getDurationMs();
+            if (_disposed || gen != _playbackGen || !_player.isPlaying) return;
+          }
+          final dur = cachedDurationMs;
+          final progress = (dur != null && dur > 0)
+              ? (pos / dur).clamp(0.0, 1.0)
+              : 0.0;
+          _emit(
+            _state.copyWith(currentPositionMs: pos, ayahProgress: progress),
+          );
         } finally {
           _isTicking = false;
         }

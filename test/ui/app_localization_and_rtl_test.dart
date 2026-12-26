@@ -22,6 +22,8 @@ class _NoopAudioPlayer implements AudioPlayerAdapter {
   @override
   Future<int> getCurrentPositionMs() async => 0;
   @override
+  Future<int?> getDurationMs() async => null;
+  @override
   Future<void> pause() async {}
   @override
   Future<void> play({

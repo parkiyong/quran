@@ -140,5 +140,21 @@
   "savedYesterday": "حُفظت أمس",
   "savedDaysAgo": "حُفظت منذ {days} أيام",
   "quartersLabel": "الأرباع",
-  "invalidPageRange": "أدخل رقم صفحة من {minPage} إلى {maxPage}"
+  "invalidPageRange": "أدخل رقم صفحة من {minPage} إلى {maxPage}",
+  "themeSwatchCream": "كريمي",
+  "themeSwatchWhite": "أبيض",
+  "themeSwatchSepia": "بني",
+  "themeSwatchMint": "نعناعي",
+  "themeSwatchNight": "ليلي",
+  "lightUiLabel": "واجهة فاتحة",
+  "darkUiLabel": "واجهة داكنة",
+  "scriptSize": "حجم الخط",
+  "playingNow": "قيد التشغيل",
+  "back": "رجوع",
+  "switchReadingMode": "تبديل وضع القراءة",
+  "pageBookmarkedToast": "تمت إضافة صفحة {page} إلى العلامات",
+  "bookmarkRemovedToast": "تمت إزالة العلامة",
+  "decreaseFontSize": "تصغير الخط",
+  "increaseFontSize": "تكبير الخط",
+  "surahNumberBadge": "سورة {number}"
 }

@@ -17,6 +17,7 @@ abstract class AudioPlayerAdapter {
   Future<void> seekTo(int positionMs);
   Future<void> setPlaybackSpeed(double speed);
   Future<int> getCurrentPositionMs();
+  Future<int?> getDurationMs();
   bool get isPlaying;
   Future<void> dispose();
 }
@@ -112,6 +113,12 @@ class AudioplayersAdapter implements AudioPlayerAdapter {
   Future<int> getCurrentPositionMs() async {
     final pos = await _player.getCurrentPosition();
     return pos?.inMilliseconds ?? 0;
+  }
+
+  @override
+  Future<int?> getDurationMs() async {
+    final dur = await _player.getDuration();
+    return dur?.inMilliseconds;
   }
 
   @override
