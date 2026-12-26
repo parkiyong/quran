@@ -820,6 +820,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Filter by language or name...'**
   String get filterTranslations;
+
+  /// No description provided for @filterSurahsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by Surah name, number, or page...'**
+  String get filterSurahsHint;
+
+  /// No description provided for @jumpToMushafPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to Mushaf page (1–{maxPage})...'**
+  String jumpToMushafPageHint(int maxPage);
+
+  /// No description provided for @recentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent:'**
+  String get recentLabel;
+
+  /// No description provided for @allSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'All Surahs'**
+  String get allSurahs;
+
+  /// No description provided for @juzIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz\' Index'**
+  String get juzIndex;
+
+  /// No description provided for @savedBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved Bookmarks'**
+  String get savedBookmarks;
+
+  /// No description provided for @savedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} saved'**
+  String savedCount(int count);
+
+  /// No description provided for @showingRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing 1–{count}'**
+  String showingRange(int count);
+
+  /// No description provided for @resultsWithCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Results ({count})'**
+  String resultsWithCount(int count);
+
+  /// No description provided for @noSurahsMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'No Surahs matched “{query}”'**
+  String noSurahsMatched(String query);
+
+  /// No description provided for @resetFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filter'**
+  String get resetFilter;
+
+  /// No description provided for @appearanceWithTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance: {theme}'**
+  String appearanceWithTheme(String theme);
+
+  /// No description provided for @juzCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Juz\''**
+  String juzCountLabel(int count);
+
+  /// No description provided for @ayahRangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {start}–{end}'**
+  String ayahRangeLabel(int start, int end);
+
+  /// No description provided for @singleAyahLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {ayah}'**
+  String singleAyahLabel(int ayah);
+
+  /// No description provided for @savedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved today'**
+  String get savedToday;
+
+  /// No description provided for @savedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved yesterday'**
+  String get savedYesterday;
+
+  /// No description provided for @savedDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {days} days ago'**
+  String savedDaysAgo(int days);
+
+  /// No description provided for @quartersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarters'**
+  String get quartersLabel;
+
+  /// No description provided for @invalidPageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a page from {minPage} to {maxPage}'**
+  String invalidPageRange(int minPage, int maxPage);
 }
 
 class _AppLocalizationsDelegate

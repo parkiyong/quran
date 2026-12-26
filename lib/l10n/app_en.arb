@@ -186,5 +186,82 @@
       "maxPage": { "type": "int" }
     }
   },
-  "filterTranslations": "Filter by language or name..."
+  "filterTranslations": "Filter by language or name...",
+  "filterSurahsHint": "Filter by Surah name, number, or page...",
+  "jumpToMushafPageHint": "Jump to Mushaf page (1–{maxPage})...",
+  "@jumpToMushafPageHint": {
+    "placeholders": {
+      "maxPage": { "type": "int" }
+    }
+  },
+  "recentLabel": "Recent:",
+  "allSurahs": "All Surahs",
+  "juzIndex": "Juz' Index",
+  "savedBookmarks": "Saved Bookmarks",
+  "savedCount": "{count} saved",
+  "@savedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "showingRange": "Showing 1–{count}",
+  "@showingRange": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "resultsWithCount": "Results ({count})",
+  "@resultsWithCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noSurahsMatched": "No Surahs matched “{query}”",
+  "@noSurahsMatched": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "resetFilter": "Reset filter",
+  "appearanceWithTheme": "Appearance: {theme}",
+  "@appearanceWithTheme": {
+    "placeholders": {
+      "theme": { "type": "String" }
+    }
+  },
+  "juzCountLabel": "{count} Juz'",
+  "@juzCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "ayahRangeLabel": "Ayah {start}–{end}",
+  "@ayahRangeLabel": {
+    "placeholders": {
+      "start": { "type": "int" },
+      "end": { "type": "int" }
+    }
+  },
+  "singleAyahLabel": "Ayah {ayah}",
+  "@singleAyahLabel": {
+    "placeholders": {
+      "ayah": { "type": "int" }
+    }
+  },
+  "savedToday": "Saved today",
+  "savedYesterday": "Saved yesterday",
+  "savedDaysAgo": "Saved {days} days ago",
+  "@savedDaysAgo": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "quartersLabel": "Quarters",
+  "invalidPageRange": "Enter a page from {minPage} to {maxPage}",
+  "@invalidPageRange": {
+    "placeholders": {
+      "minPage": { "type": "int" },
+      "maxPage": { "type": "int" }
+    }
+  }
 }
