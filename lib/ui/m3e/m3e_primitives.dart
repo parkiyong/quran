@@ -502,7 +502,9 @@ class _ConnectedButtonTileState extends State<_ConnectedButtonTile> {
                   : null,
               hoverColor: item.active
                   ? Colors.white.withValues(alpha: 0.12)
-                  : palette.subtleSurface.withValues(alpha: 0.65),
+                  : (palette.subtleSurface.a < 1.0
+                        ? palette.subtleSurface
+                        : palette.subtleSurface.withValues(alpha: 0.65)),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minWidth: item.width != null
@@ -1065,8 +1067,8 @@ class _SplitButtonState extends State<SplitButton> {
   ) {
     final fg = option.selected ? Colors.white : palette.textPrimary;
     final subFg = option.selected
-        ? Colors.white.withValues(alpha: 0.85)
-        : palette.textMuted;
+        ? Colors.white.withValues(alpha: 0.9)
+        : palette.textSecondary;
 
     return SegmentedListItem(
       index: index,
@@ -1076,7 +1078,7 @@ class _SplitButtonState extends State<SplitButton> {
       tapKey: option.key,
       outerRadius: 16.0,
       innerRadius: 6.0,
-      backgroundColor: palette.subtleSurface.withValues(alpha: 0.6),
+      backgroundColor: palette.subtleSurface,
       borderColor: Colors.transparent,
       activeBackgroundColor: palette.accent,
       activeBorderColor: palette.accent,

@@ -173,6 +173,13 @@ void main() {
 
       final brandTitle = tester.widget<Text>(find.text('Quran'));
       expect(brandTitle.style?.fontFamily, QuranTheme.displayFontFamily);
+      expect(find.byType(BookOpenIcon), findsNothing);
+      expect(
+        find.byKey(const ValueKey('home_bookmarks_button')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('home_search_button')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_jump_button')), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('home_theme_toggle_button')));
       await _pumpHome(tester);
@@ -394,6 +401,43 @@ void main() {
   );
 
   testWidgets(
+    'Hero SplitButton recent pages dropdown renders readable page labels in dark mode',
+    (tester) async {
+      deps.settingsStore.setLastPage(MushafType.madani, 105);
+      deps.bookmarksStore.recordRecentPage(50);
+      deps.bookmarksStore.recordRecentPage(77);
+      deps.bookmarksStore.recordRecentPage(105);
+
+      await tester.pumpWidget(buildHome(uiThemeMode: UiThemeMode.dark));
+      await _pumpHome(tester);
+
+      await tester.tap(find.byKey(const ValueKey('home_recent_pages_dropdown')));
+      await _pumpHome(tester);
+
+      expect(find.byKey(const ValueKey('home_recent_pages_menu')), findsOneWidget);
+
+      final unselectedRow = tester.widget<SegmentedListItem>(
+        find.ancestor(
+          of: find.byKey(const ValueKey('hero_recent_page_77')),
+          matching: find.byType(SegmentedListItem),
+        ),
+      );
+      expect(
+        unselectedRow.backgroundColor,
+        QuranReaderPalette.dark.subtleSurface,
+      );
+
+      final pageLabel = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('home_recent_pages_menu')),
+          matching: find.text('Page 77'),
+        ),
+      );
+      expect(pageLabel.style?.color, QuranReaderPalette.dark.textSecondary);
+    },
+  );
+
+  testWidgets(
     'Surah cards use M3ShapeBadge + Outfit + RTL IBM Plex Sans Arabic, tap opens reader, and long-press opens preview sheet',
     (tester) async {
       tester.view.physicalSize = const Size(768, 1024);
@@ -428,12 +472,10 @@ void main() {
       );
       expect(fatihahLatin.style?.fontFamily, QuranTheme.displayFontFamily);
 
-      // Toggle bookmark on Surah 2.
+      // Surah list rows no longer show bookmark icons.
       expect(find.text('Bookmarks'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('surah_bookmark_2')));
-      await _pumpHome(tester);
-      expect(deps.bookmarksStore.bookmarks, hasLength(1));
-      expect(find.text('Saved to bookmarks'), findsOneWidget);
+      expect(find.byKey(const ValueKey('surah_bookmark_1')), findsNothing);
+      expect(find.byKey(const ValueKey('surah_bookmark_2')), findsNothing);
 
       // Tapping Surah 1 opens Reader directly.
       await tester.tap(find.byKey(const ValueKey('surah_card_1')));
@@ -452,7 +494,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('preview_sheet_bookmark')));
       await _pumpHome(tester);
       expect(find.text('Bookmarked'), findsOneWidget);
-      expect(deps.bookmarksStore.bookmarks, hasLength(2));
+      expect(deps.bookmarksStore.bookmarks, hasLength(1));
 
       // Listen button starts recitation and closes sheet.
       await tester.tap(find.byKey(const ValueKey('preview_sheet_listen')));
