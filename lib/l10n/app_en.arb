@@ -372,5 +372,75 @@
       "name": { "type": "String" }
     }
   },
-  "catalogUpToDateToast": "Translation catalog is up to date"
+  "catalogUpToDateToast": "Translation catalog is up to date",
+  "resume": "Resume",
+  "percentComplete": "{percent}% complete",
+  "@percentComplete": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "recentShortLabel": "Recent",
+  "streakDays": "{days}d streak",
+  "@streakDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "dailyReadingGoal": "Daily reading goal",
+  "minutesGoal": "/ {minutes} min",
+  "@minutesGoal": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "tapToListen": "Tap to listen",
+  "recitingWithQari": "Reciting • {qari}",
+  "@recitingWithQari": {
+    "placeholders": {
+      "qari": { "type": "String" }
+    }
+  },
+  "savedTabCount": "Saved ({count})",
+  "@savedTabCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noSurahsFoundTitle": "No Surahs found",
+  "noSurahsFoundSubtitle": "Try clearing your search or switching the filter.",
+  "noSavedSurahsYet": "No saved Surahs yet",
+  "noSavedSurahsSubtitle": "Tap the bookmark icon on any Surah card to save it here.",
+  "savedToBookmarksToast": "Saved to bookmarks",
+  "removedFromBookmarksToast": "Removed from bookmarks",
+  "bookmarkedLabel": "Bookmarked",
+  "listenToRecitation": "Listen to Recitation",
+  "openFullReader": "Open Reader",
+  "jumpedToPageToast": "Jumped to Page {page}",
+  "@jumpedToPageToast": {
+    "placeholders": {
+      "page": { "type": "int" }
+    }
+  },
+  "loadedJuzToast": "Loaded Juz' {juz} (Page {page})",
+  "@loadedJuzToast": {
+    "placeholders": {
+      "juz": { "type": "int" },
+      "page": { "type": "int" }
+    }
+  },
+  "playingRecitationToast": "Playing {surah} • {qari}",
+  "@playingRecitationToast": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "qari": { "type": "String" }
+    }
+  },
+  "audioPausedToast": "Audio paused",
+  "recitingSurahToast": "Reciting Surah {surah}",
+  "@recitingSurahToast": {
+    "placeholders": {
+      "surah": { "type": "String" }
+    }
+  }
 }

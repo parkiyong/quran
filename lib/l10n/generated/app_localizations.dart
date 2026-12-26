@@ -1228,6 +1228,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Translation catalog is up to date'**
   String get catalogUpToDateToast;
+
+  /// No description provided for @resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resume;
+
+  /// No description provided for @percentComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% complete'**
+  String percentComplete(int percent);
+
+  /// No description provided for @recentShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recentShortLabel;
+
+  /// No description provided for @streakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d streak'**
+  String streakDays(int days);
+
+  /// No description provided for @dailyReadingGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reading goal'**
+  String get dailyReadingGoal;
+
+  /// No description provided for @minutesGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'/ {minutes} min'**
+  String minutesGoal(int minutes);
+
+  /// No description provided for @tapToListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to listen'**
+  String get tapToListen;
+
+  /// No description provided for @recitingWithQari.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciting • {qari}'**
+  String recitingWithQari(String qari);
+
+  /// No description provided for @savedTabCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved ({count})'**
+  String savedTabCount(int count);
+
+  /// No description provided for @noSurahsFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Surahs found'**
+  String get noSurahsFoundTitle;
+
+  /// No description provided for @noSurahsFoundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try clearing your search or switching the filter.'**
+  String get noSurahsFoundSubtitle;
+
+  /// No description provided for @noSavedSurahsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved Surahs yet'**
+  String get noSavedSurahsYet;
+
+  /// No description provided for @noSavedSurahsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the bookmark icon on any Surah card to save it here.'**
+  String get noSavedSurahsSubtitle;
+
+  /// No description provided for @savedToBookmarksToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to bookmarks'**
+  String get savedToBookmarksToast;
+
+  /// No description provided for @removedFromBookmarksToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from bookmarks'**
+  String get removedFromBookmarksToast;
+
+  /// No description provided for @bookmarkedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get bookmarkedLabel;
+
+  /// No description provided for @listenToRecitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to Recitation'**
+  String get listenToRecitation;
+
+  /// No description provided for @openFullReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Reader'**
+  String get openFullReader;
+
+  /// No description provided for @jumpedToPageToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Jumped to Page {page}'**
+  String jumpedToPageToast(int page);
+
+  /// No description provided for @loadedJuzToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded Juz\' {juz} (Page {page})'**
+  String loadedJuzToast(int juz, int page);
+
+  /// No description provided for @playingRecitationToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing {surah} • {qari}'**
+  String playingRecitationToast(String surah, String qari);
+
+  /// No description provided for @audioPausedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio paused'**
+  String get audioPausedToast;
+
+  /// No description provided for @recitingSurahToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciting Surah {surah}'**
+  String recitingSurahToast(String surah);
 }
 
 class _AppLocalizationsDelegate

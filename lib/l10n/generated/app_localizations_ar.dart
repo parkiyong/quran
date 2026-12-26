@@ -662,4 +662,92 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get catalogUpToDateToast => 'قائمة الترجمات محدثة';
+
+  @override
+  String get resume => 'متابعة';
+
+  @override
+  String percentComplete(int percent) {
+    return 'اكتمل $percent%';
+  }
+
+  @override
+  String get recentShortLabel => 'الأخيرة';
+
+  @override
+  String streakDays(int days) {
+    return 'سلسلة $days أيام';
+  }
+
+  @override
+  String get dailyReadingGoal => 'هدف القراءة اليومي';
+
+  @override
+  String minutesGoal(int minutes) {
+    return '/ $minutes د';
+  }
+
+  @override
+  String get tapToListen => 'اضغط للاستماع';
+
+  @override
+  String recitingWithQari(String qari) {
+    return 'تلاوة • $qari';
+  }
+
+  @override
+  String savedTabCount(int count) {
+    return 'المحفوظة ($count)';
+  }
+
+  @override
+  String get noSurahsFoundTitle => 'لم يتم العثور على سور';
+
+  @override
+  String get noSurahsFoundSubtitle => 'جرّب مسح البحث أو تغيير عامل التصفية.';
+
+  @override
+  String get noSavedSurahsYet => 'لا توجد سور محفوظة بعد';
+
+  @override
+  String get noSavedSurahsSubtitle =>
+      'اضغط على أيقونة العلامة في أي بطاقة سورة لحفظها هنا.';
+
+  @override
+  String get savedToBookmarksToast => 'تم الحفظ في العلامات';
+
+  @override
+  String get removedFromBookmarksToast => 'تمت الإزالة من العلامات';
+
+  @override
+  String get bookmarkedLabel => 'محفوظة';
+
+  @override
+  String get listenToRecitation => 'الاستماع للتلاوة';
+
+  @override
+  String get openFullReader => 'فتح المصحف';
+
+  @override
+  String jumpedToPageToast(int page) {
+    return 'تم الانتقال إلى صفحة $page';
+  }
+
+  @override
+  String loadedJuzToast(int juz, int page) {
+    return 'تم تحميل الجزء $juz (صفحة $page)';
+  }
+
+  @override
+  String playingRecitationToast(String surah, String qari) {
+    return 'تشغيل $surah • $qari';
+  }
+
+  @override
+  String get audioPausedToast => 'تم إيقاف الصوت مؤقتاً';
+
+  @override
+  String recitingSurahToast(String surah) {
+    return 'تلاوة سورة $surah';
+  }
 }

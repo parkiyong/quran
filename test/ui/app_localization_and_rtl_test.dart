@@ -43,6 +43,11 @@ class _NoopAudioPlayer implements AudioPlayerAdapter {
   Future<void> stop() async {}
 }
 
+Future<void> _pumpHome(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+}
+
 void main() {
   late Directory tempDir;
   late AppDependencies deps;
@@ -86,7 +91,7 @@ void main() {
     );
   });
 
-  testWidgets('QuranHomeScreen renders Surahs, Juz, and Bookmarks tabs in Arabic RTL',
+  testWidgets('QuranHomeScreen renders Surahs, Juz, and Saved tabs in Arabic RTL',
       (tester) async {
     deps.settingsStore.setAppLocaleCode('ar');
     await tester.pumpWidget(
@@ -110,19 +115,19 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpHome(tester);
 
     expect(find.text('القرآن الكريم'), findsOneWidget);
     expect(find.text('السور'), findsOneWidget);
     expect(find.text('الأجزاء'), findsOneWidget);
-    expect(find.text('العلامات'), findsOneWidget);
+    expect(find.text('المحفوظة (0)'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byType(QuranHomeScreen))),
       TextDirection.rtl,
     );
   });
 
-  testWidgets('QuranHomeScreen Bookmarks tab renders tags without InputChip assertion error',
+  testWidgets('QuranHomeScreen Saved tab renders tags without InputChip assertion error',
       (tester) async {
     deps.settingsStore.setAppLocaleCode('en');
     deps.bookmarksStore.addTag('Favorites');
@@ -147,10 +152,10 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpHome(tester);
 
-    await tester.tap(find.text('Bookmarks'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('home_tab_saved')));
+    await _pumpHome(tester);
 
     expect(find.text('Favorites'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -188,7 +193,7 @@ void main() {
     expect(find.byType(PageSelectScreen), findsOneWidget);
 
     await tester.tap(find.text(MushafType.warsh.defaultTitle));
-    await tester.pumpAndSettle();
+    await _pumpHome(tester);
 
     expect(find.byType(QuranHomeScreen), findsOneWidget);
     expect(find.byType(QuranDataScreen), findsNothing);
