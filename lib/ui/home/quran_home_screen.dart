@@ -325,12 +325,7 @@ class _QuranHomeScreenState extends State<QuranHomeScreen> {
       ]),
       builder: (context, _) {
         final settings = deps.settingsStore.settings;
-        final isDarkUi = switch (settings.uiThemeMode) {
-          UiThemeMode.dark => true,
-          UiThemeMode.light => false,
-          UiThemeMode.system =>
-            Theme.of(context).brightness == Brightness.dark,
-        };
+        final isDarkUi = QuranTheme.isDarkUiFor(context, settings.uiThemeMode);
         final palette = QuranReaderPalette.forDark(isDarkUi);
         final info = deps.contentService.getQuranInfo(settings.mushafType);
         final storeLastPage = deps.settingsStore.getLastPage(settings.mushafType);

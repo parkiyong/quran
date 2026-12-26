@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/quran_models.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../theme/quran_theme.dart';
 
 /// Color tokens used by the miniature page theme swatches and live verse preview.
@@ -112,7 +113,7 @@ class SettingsTopBar extends StatelessWidget {
                     height: 64,
                     child: Row(
                       children: [
-                        _CircularBackButton(
+                        CircularBackButton(
                           key: const ValueKey('settings_back_button'),
                           tooltip: l10n.back,
                           palette: palette,
@@ -208,57 +209,6 @@ class SettingsTopBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CircularBackButton extends StatelessWidget {
-  const _CircularBackButton({
-    super.key,
-    required this.tooltip,
-    required this.palette,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final QuranReaderPalette palette;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: palette.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: palette.border),
-          boxShadow: [
-            BoxShadow(
-              color: palette.cardShadow,
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onPressed,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: Icon(
-                Icons.arrow_back_rounded,
-                size: 18,
-                color: palette.textPrimary,
               ),
             ),
           ),

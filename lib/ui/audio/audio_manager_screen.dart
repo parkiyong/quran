@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/page_provider.dart';
@@ -10,6 +8,7 @@ import '../../state/audio_controller.dart';
 import '../app_scope.dart';
 import '../home/home_widgets.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../managers/manager_widgets.dart';
 import '../theme/quran_theme.dart';
 import 'audio_bar.dart';
@@ -22,7 +21,8 @@ class AudioManagerScreen extends StatefulWidget {
   State<AudioManagerScreen> createState() => _AudioManagerScreenState();
 }
 
-class _AudioManagerScreenState extends State<AudioManagerScreen> {
+class _AudioManagerScreenState extends State<AudioManagerScreen>
+    with FloatingToastMixin {
   static const String _filterAll = 'all';
   static const String _filterDownloaded = 'downloaded';
   static const String _filterPending = 'pending';
@@ -32,25 +32,11 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
 
   String _query = '';
   String _statusFilter = _filterAll;
-  String? _toastMessage;
-  Timer? _toastTimer;
 
   @override
   void dispose() {
-    _toastTimer?.cancel();
-    _toastTimer = null;
     _searchController.dispose();
     super.dispose();
-  }
-
-  void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toastMessage = message);
-    _toastTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() => _toastMessage = null);
-      }
-    });
   }
 
   Future<void> _downloadSura(
@@ -82,7 +68,7 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
     }
     if (!mounted) return;
     final l10n = context.l10n;
-    _showToast(
+    showToast(
       ok ? l10n.downloadedItemToast(suraName) : l10n.downloadFailed,
     );
   }
@@ -127,12 +113,7 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
       listenable: Listenable.merge([audio, deps.settingsStore]),
       builder: (context, _) {
         final settings = deps.settingsStore.settings;
-        final isDarkUi = switch (settings.uiThemeMode) {
-          UiThemeMode.dark => true,
-          UiThemeMode.light => false,
-          UiThemeMode.system =>
-            Theme.of(context).brightness == Brightness.dark,
-        };
+        final isDarkUi = QuranTheme.isDarkUiFor(context, settings.uiThemeMode);
         final palette = QuranReaderPalette.forDark(isDarkUi);
         final qari = audio.state.selectedQari;
         final quranInfo = QuranInfo(
@@ -171,7 +152,7 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
           onToggleUiTheme: () => deps.settingsStore.setUiThemeMode(
             isDarkUi ? UiThemeMode.light : UiThemeMode.dark,
           ),
-          toastMessage: _toastMessage,
+          toastMessage: toastMessage,
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -226,7 +207,7 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
                     context,
                     audio,
                     onSelected: (picked) =>
-                        _showToast(l10n.switchedReciterToast(picked.name)),
+                        showToast(l10n.switchedReciterToast(picked.name)),
                   ),
                 ),
               ),
@@ -313,7 +294,7 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
                     onDownload: () => _downloadSura(audio, qari, sura, suraName),
                     onDelete: () {
                       audio.deleteSuraAudio(qari, sura);
-                      _showToast(l10n.removedAudioToast(suraName));
+                      showToast(l10n.removedAudioToast(suraName));
                     },
                   );
                 },

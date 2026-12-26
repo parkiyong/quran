@@ -720,6 +720,14 @@ abstract final class QuranTheme {
     ),
   );
 
+  static bool isDarkUiFor(BuildContext context, UiThemeMode mode) =>
+      switch (mode) {
+        UiThemeMode.dark => true,
+        UiThemeMode.light => false,
+        UiThemeMode.system =>
+          MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+      };
+
   static SystemUiOverlayStyle systemOverlayStyleFor({required bool isDarkUi}) {
     final base = isDarkUi
         ? SystemUiOverlayStyle.light

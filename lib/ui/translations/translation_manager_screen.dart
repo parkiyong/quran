@@ -1,11 +1,10 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/quran_models.dart';
 import '../../state/translations_store.dart';
 import '../app_scope.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../managers/manager_widgets.dart';
 import '../theme/quran_theme.dart';
 
@@ -18,7 +17,8 @@ class TranslationManagerScreen extends StatefulWidget {
       _TranslationManagerScreenState();
 }
 
-class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
+class _TranslationManagerScreenState extends State<TranslationManagerScreen>
+    with FloatingToastMixin {
   static const String _filterAll = 'all';
   static const String _filterDownloaded = 'downloaded';
 
@@ -44,8 +44,6 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
   TranslationsStore? _store;
   String _query = '';
   String _selectedFilter = _filterAll;
-  String? _toastMessage;
-  Timer? _toastTimer;
 
   @override
   void initState() {
@@ -73,8 +71,6 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
   @override
   void dispose() {
     _store?.removeListener(_reconcileSelectedFilter);
-    _toastTimer?.cancel();
-    _toastTimer = null;
     _searchController.dispose();
     super.dispose();
   }
@@ -93,16 +89,6 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
     if (!stillExists) {
       setState(() => _selectedFilter = _filterAll);
     }
-  }
-
-  void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toastMessage = message);
-    _toastTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() => _toastMessage = null);
-      }
-    });
   }
 
   String _languageChipLabel(String code) {
@@ -128,7 +114,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
     await store.refreshCatalog();
     if (!mounted) return;
     if (store.errorMessage == null) {
-      _showToast(context.l10n.catalogUpToDateToast);
+      showToast(context.l10n.catalogUpToDateToast);
     }
   }
 
@@ -137,7 +123,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
     final ok = await store.downloadTranslation(t);
     if (!mounted) return;
     final l10n = context.l10n;
-    _showToast(
+    showToast(
       ok ? l10n.downloadedItemToast(t.displayName) : l10n.downloadFailed,
     );
   }
@@ -152,12 +138,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
       listenable: Listenable.merge([store, deps.settingsStore]),
       builder: (context, _) {
         final settings = deps.settingsStore.settings;
-        final isDarkUi = switch (settings.uiThemeMode) {
-          UiThemeMode.dark => true,
-          UiThemeMode.light => false,
-          UiThemeMode.system =>
-            Theme.of(context).brightness == Brightness.dark,
-        };
+        final isDarkUi = QuranTheme.isDarkUiFor(context, settings.uiThemeMode);
         final palette = QuranReaderPalette.forDark(isDarkUi);
 
         final langCodes = <String>{
@@ -218,7 +199,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
           onToggleUiTheme: () => deps.settingsStore.setUiThemeMode(
             isDarkUi ? UiThemeMode.light : UiThemeMode.dark,
           ),
-          toastMessage: _toastMessage,
+          toastMessage: toastMessage,
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -482,7 +463,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
                     onToggleActive: () {
                       final wasActive = item.isActive;
                       store.toggleActive(t);
-                      _showToast(
+                      showToast(
                         wasActive
                             ? l10n.disabledItemToast(t.displayName)
                             : l10n.enabledItemToast(t.displayName),
@@ -490,7 +471,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
                     },
                     onDelete: () {
                       store.deleteTranslation(t);
-                      _showToast(l10n.deletedItemToast(t.displayName));
+                      showToast(l10n.deletedItemToast(t.displayName));
                     },
                     footer: reorderFooter,
                   );

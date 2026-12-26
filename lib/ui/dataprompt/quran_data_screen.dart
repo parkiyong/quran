@@ -109,11 +109,10 @@ class _QuranDataScreenState extends State<QuranDataScreen> {
     return ListenableBuilder(
       listenable: Listenable.merge([downloadStore, settingsStore]),
       builder: (context, _) {
-        final isDarkUi = switch (settingsStore.settings.uiThemeMode) {
-          UiThemeMode.dark => true,
-          UiThemeMode.light => false,
-          UiThemeMode.system => Theme.of(context).brightness == Brightness.dark,
-        };
+        final isDarkUi = QuranTheme.isDarkUiFor(
+          context,
+          settingsStore.settings.uiThemeMode,
+        );
         final palette = QuranReaderPalette.forDark(isDarkUi);
         final progress = downloadStore.state;
         final isBusy = progress.isBusy;

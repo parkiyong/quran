@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -1556,3 +1557,84 @@ class _FabActionPill extends StatelessWidget {
     );
   }
 }
+
+class CircularBackButton extends StatelessWidget {
+  const CircularBackButton({
+    super.key,
+    required this.tooltip,
+    required this.palette,
+    required this.onPressed,
+    this.hoverColor,
+  });
+
+  final String tooltip;
+  final QuranReaderPalette palette;
+  final VoidCallback onPressed;
+  final Color? hoverColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          shape: BoxShape.circle,
+          border: Border.all(color: palette.border),
+          boxShadow: [
+            BoxShadow(
+              color: palette.cardShadow,
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            hoverColor: hoverColor,
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(
+                Icons.arrow_back_rounded,
+                size: 18,
+                color: palette.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+mixin FloatingToastMixin<T extends StatefulWidget> on State<T> {
+  String? _toastMessage;
+  Timer? _toastTimer;
+
+  String? get toastMessage => _toastMessage;
+
+  void showToast(
+    String message, {
+    Duration duration = const Duration(seconds: 2),
+  }) {
+    _toastTimer?.cancel();
+    setState(() => _toastMessage = message);
+    _toastTimer = Timer(duration, () {
+      if (mounted) {
+        setState(() => _toastMessage = null);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _toastTimer?.cancel();
+    super.dispose();
+  }
+}
+
