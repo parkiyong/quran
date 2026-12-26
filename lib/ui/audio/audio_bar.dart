@@ -9,6 +9,8 @@ import '../app_scope.dart';
 import '../l10n_ext.dart';
 import '../theme/quran_theme.dart';
 
+export 'audio_manager_screen.dart';
+
 class AudioBar extends StatelessWidget {
   const AudioBar({
     super.key,
@@ -665,158 +667,253 @@ class _QuickControlPill extends StatelessWidget {
   }
 }
 
-void showQariPickerSheet(BuildContext context, AudioController audio) {
-  final l10n = context.l10n;
-  showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (ctx) {
-      final selectedId = audio.state.selectedQari.id;
-      final qaris = audio.availableQaris;
-      return Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                l10n.selectQari,
-                style: Theme.of(ctx).textTheme.titleLarge,
-              ),
-            ),
+void showQariPickerSheet(
+  BuildContext context,
+  AudioController audio, {
+  ValueChanged<Qari>? onSelected,
+}) {
+  final settingsStore = AppScope.of(context).settingsStore;
+  final isDarkUi = switch (settingsStore.settings.uiThemeMode) {
+    UiThemeMode.dark => true,
+    UiThemeMode.light => false,
+    UiThemeMode.system => Theme.of(context).brightness == Brightness.dark,
+  };
+  final palette = QuranReaderPalette.forDark(isDarkUi);
+  final media = MediaQuery.sizeOf(context);
+  final isWide = media.width >= 640;
+
+  if (isWide) {
+    showDialog<void>(
+      context: context,
+      barrierColor: const Color(0x80020617),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 448,
+            maxHeight: media.height * 0.78,
           ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: qaris.length,
-              itemBuilder: (context, index) {
-                final qari = qaris[index];
-                return ListTile(
-                  title: Text(qari.name),
-                  subtitle: Text(qari.isGapless ? l10n.gapless : l10n.gapped),
-                  trailing: qari.id == selectedId
-                      ? Icon(
-                          Icons.check,
-                          color: Theme.of(context).colorScheme.primary,
-                        )
-                      : null,
-                  onTap: () {
-                    audio.selectQari(qari);
-                    Navigator.of(ctx).pop();
-                  },
-                );
-              },
-            ),
+          child: _QariPickerContent(
+            audio: audio,
+            palette: palette,
+            isDarkUi: isDarkUi,
+            isDialog: true,
+            onClose: () => Navigator.of(ctx).pop(),
+            onSelected: (qari) {
+              audio.selectQari(qari);
+              Navigator.of(ctx).pop();
+              onSelected?.call(qari);
+            },
           ),
-        ],
-      );
-    },
-  );
-}
-
-class AudioManagerScreen extends StatefulWidget {
-  const AudioManagerScreen({super.key});
-
-  @override
-  State<AudioManagerScreen> createState() => _AudioManagerScreenState();
-}
-
-class _AudioManagerScreenState extends State<AudioManagerScreen> {
-  final Map<(int, int), double> _progressBySura = {};
-
-  Future<void> _downloadSura(Qari qari, int sura) async {
-    final audio = AppScope.of(context).audioController;
-    final key = (qari.id, sura);
-    setState(() => _progressBySura[key] = 0);
-    await audio.downloadSuraAudio(
-      qari,
-      sura,
-      onProgress: (p) {
-        if (mounted) setState(() => _progressBySura[key] = p);
-      },
+        ),
+      ),
     );
-    if (mounted) {
-      setState(() => _progressBySura.remove(key));
-    }
+  } else {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x80020617),
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.height * 0.78),
+        child: _QariPickerContent(
+          audio: audio,
+          palette: palette,
+          isDarkUi: isDarkUi,
+          isDialog: false,
+          onClose: () => Navigator.of(ctx).pop(),
+          onSelected: (qari) {
+            audio.selectQari(qari);
+            Navigator.of(ctx).pop();
+            onSelected?.call(qari);
+          },
+        ),
+      ),
+    );
   }
+}
+
+class _QariPickerContent extends StatelessWidget {
+  const _QariPickerContent({
+    required this.audio,
+    required this.palette,
+    required this.isDarkUi,
+    required this.isDialog,
+    required this.onClose,
+    required this.onSelected,
+  });
+
+  final AudioController audio;
+  final QuranReaderPalette palette;
+  final bool isDarkUi;
+  final bool isDialog;
+  final VoidCallback onClose;
+  final ValueChanged<Qari> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final audio = AppScope.of(context).audioController;
     final l10n = context.l10n;
-    final useArabic = context.isArabicLocale;
+    final selectedId = audio.state.selectedQari.id;
+    final qaris = audio.availableQaris;
+    final radius = isDialog
+        ? BorderRadius.circular(24)
+        : const BorderRadius.vertical(top: Radius.circular(24));
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.audioManager)),
-      body: ValueListenableBuilder<Qari>(
-        valueListenable: audio.selectedQariListenable,
-        builder: (context, qari, _) {
-          return Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.record_voice_over_outlined),
-                title: Text(qari.name),
-                subtitle: Text(qari.isGapless ? l10n.gapless : l10n.gapped),
-                trailing: OutlinedButton(
-                  onPressed: () => showQariPickerSheet(context, audio),
-                  child: Text(l10n.selectQari),
-                ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: QuranConstants.numberOfSuras,
-                  itemBuilder: (context, index) {
-                    final sura = index + 1;
-                    final downloaded = audio.isSuraDownloaded(qari, sura);
-                    final progress = _progressBySura[(qari.id, sura)];
-
-                    return ListTile(
-                      leading: CircleAvatar(
-                        radius: 16,
-                        child: Text(
-                          useArabic
-                              ? QuranDisplayData.toArabicNumber(sura)
-                              : '$sura',
-                          style: Theme.of(context).textTheme.labelMedium,
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: radius,
+        border: Border.all(color: palette.border),
+        boxShadow: [
+          BoxShadow(
+            color: palette.dockShadow,
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          top: false,
+          bottom: !isDialog,
+          child: Padding(
+            padding: EdgeInsets.all(isDialog ? 24 : 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.selectQari,
+                        style: TextStyle(
+                          fontFamily: QuranTheme.displayFontFamily,
+                          fontFamilyFallback: QuranTheme.displayFontFallback,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: palette.textPrimary,
                         ),
                       ),
-                      title: Text(
-                        QuranDisplayData.getSuraName(
-                          sura,
-                          useArabicNames: useArabic,
-                        ),
-                      ),
-                      subtitle: Text(QuranDisplayData.getSuraArabicTitle(sura)),
-                      trailing: progress != null
-                          ? SizedBox(
-                              width: 32,
-                              height: 32,
-                              child: CircularProgressIndicator(
-                                value: progress > 0 ? progress : null,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : downloaded
-                          ? IconButton(
-                              tooltip: l10n.delete,
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () {
-                                audio.deleteSuraAudio(qari, sura);
-                                setState(() {});
-                              },
-                            )
-                          : IconButton(
-                              tooltip: l10n.download,
-                              icon: const Icon(Icons.download_rounded),
-                              onPressed: () => _downloadSura(qari, sura),
+                    ),
+                    Tooltip(
+                      message: l10n.close,
+                      child: Material(
+                        color: isDarkUi
+                            ? const Color(0x1AFFFFFF)
+                            : const Color(0xFFF1F5F9),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          key: const ValueKey('qari_picker_close'),
+                          onTap: onClose,
+                          customBorder: const CircleBorder(),
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: palette.textSecondary,
                             ),
-                    );
-                  },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          );
-        },
+                const SizedBox(height: 16),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: qaris.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final qari = qaris[index];
+                      final active = qari.id == selectedId;
+                      final bgColor = active
+                          ? (isDarkUi
+                                ? const Color(0x1A10B981)
+                                : const Color(0xB3ECFDF5))
+                          : Colors.transparent;
+                      final borderColor = active
+                          ? palette.accent
+                          : palette.border;
+
+                      return Material(
+                        color: bgColor,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          key: ValueKey('qari_option_${qari.id}'),
+                          onTap: () => onSelected(qari),
+                          borderRadius: BorderRadius.circular(16),
+                          hoverColor: palette.subtleSurface,
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: borderColor),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        qari.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily:
+                                              QuranTheme.displayFontFamily,
+                                          fontFamilyFallback:
+                                              QuranTheme.displayFontFallback,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: palette.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        qari.isGapless
+                                            ? l10n.gapless
+                                            : l10n.gapped,
+                                        style: TextStyle(
+                                          fontFamily: QuranTheme.uiFontFamily,
+                                          fontFamilyFallback:
+                                              QuranTheme.uiFontFallback,
+                                          fontSize: 12,
+                                          color: palette.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (active) ...[
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.check_rounded,
+                                    size: 18,
+                                    color: palette.accentDark,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

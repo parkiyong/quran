@@ -341,23 +341,36 @@ class QuranDownloadManager {
     }
   }
 
-  Future<bool> downloadFileSafe(String url, String targetPath) async {
+  Future<bool> downloadFileSafe(
+    String url,
+    String targetPath, {
+    void Function(int bytesRead, int totalBytes)? onProgress,
+  }) async {
     try {
-      await downloadFile(url, targetPath);
+      await downloadFile(url, targetPath, onProgress: onProgress);
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  Future<bool> downloadTranslation(String fileUrl, String fileName) async {
+  Future<bool> downloadTranslation(
+    String fileUrl,
+    String fileName, {
+    void Function(int bytesRead, int totalBytes)? onProgress,
+  }) async {
     try {
       if (fileUrl.toLowerCase().endsWith('.zip')) {
-        await downloadAndExtractZip(fileUrl, _fileManager.databasesDir);
+        await downloadAndExtractZip(
+          fileUrl,
+          _fileManager.databasesDir,
+          onProgress: onProgress,
+        );
       } else {
         await downloadFile(
           fileUrl,
           _fileManager.getTranslationDatabasePath(fileName),
+          onProgress: onProgress,
         );
       }
       return true;
@@ -378,9 +391,17 @@ class QuranDownloadManager {
     }
   }
 
-  Future<bool> downloadGaplessSuraAudio(Qari qari, int sura) async {
+  Future<bool> downloadGaplessSuraAudio(
+    Qari qari,
+    int sura, {
+    void Function(int bytesRead, int totalBytes)? onProgress,
+  }) async {
     final dest = _fileManager.getGaplessSuraAudioPath(qari.path, sura);
-    return downloadFileSafe(qari.gaplessSuraUrl(sura), dest);
+    return downloadFileSafe(
+      qari.gaplessSuraUrl(sura),
+      dest,
+      onProgress: onProgress,
+    );
   }
 
   Future<bool> downloadGappedAyahAudio(Qari qari, int sura, int ayah) async {

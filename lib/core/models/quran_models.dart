@@ -522,6 +522,7 @@ class Translation {
     this.languageCode = 'en',
     this.translator,
     this.translatorForeign,
+    this.fileSizeBytes,
   });
 
   factory Translation.fromJson(Map<String, dynamic> json) {
@@ -537,6 +538,10 @@ class Translation {
       languageCode: json['languageCode'] as String?,
       translator: json['translator'] as String?,
       translatorForeign: json['translator_foreign'] as String?,
+      fileSizeBytes:
+          (json['fileSize'] as num?)?.toInt() ??
+          (json['file_size'] as num?)?.toInt() ??
+          (json['size'] as num?)?.toInt(),
     );
   }
 
@@ -551,6 +556,7 @@ class Translation {
   final String? languageCode;
   final String? translator;
   final String? translatorForeign;
+  final int? fileSizeBytes;
 
   String get displayTranslator {
     if (translatorForeign != null && translatorForeign!.trim().isNotEmpty) {

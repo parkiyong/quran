@@ -656,9 +656,20 @@ class AudioController extends ChangeNotifier {
       if (!await _ensureGaplessTimingDb(qari)) {
         return false;
       }
-      onProgress?.call(0.2);
-      final ok = await _downloadManager.downloadGaplessSuraAudio(qari, sura);
-      onProgress?.call(1.0);
+      onProgress?.call(0.15);
+      final ok = await _downloadManager.downloadGaplessSuraAudio(
+        qari,
+        sura,
+        onProgress: (read, total) {
+          if (total > 0) {
+            onProgress?.call(0.15 + 0.85 * (read / total).clamp(0.0, 1.0));
+          }
+        },
+      );
+      if (ok) {
+        onProgress?.call(1.0);
+        if (!_disposed) notifyListeners();
+      }
       return ok;
     }
 
@@ -673,6 +684,7 @@ class AudioController extends ChangeNotifier {
       if (!ok) allOk = false;
       onProgress?.call(ayah / totalAyahs);
     }
+    if (allOk && !_disposed) notifyListeners();
     return allOk;
   }
 

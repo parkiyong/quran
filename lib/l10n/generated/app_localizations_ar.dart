@@ -569,4 +569,97 @@ class AppLocalizationsAr extends AppLocalizations {
   String mushafDataVerifiedToast(int count) {
     return 'تم التحقق من جميع صفحات المصحف ($count)';
   }
+
+  @override
+  String get activeReciterLabel => 'القارئ النشط';
+
+  @override
+  String surahsSavedSummary(int saved, int total) {
+    return 'تم حفظ $saved من $total سورة';
+  }
+
+  @override
+  String get translationsAndTafseerLabel => 'الترجمات والتفاسير';
+
+  @override
+  String activeTranslationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ترجمة نشطة',
+      few: '$count ترجمات نشطة',
+      two: 'ترجمتان نشطتان',
+      one: 'ترجمة نشطة واحدة',
+      zero: '0 ترجمة نشطة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String downloadedForOfflineSummary(int count) {
+    return '$count منزّلة للقراءة دون اتصال';
+  }
+
+  @override
+  String get viewSaved => 'عرض المحفوظ';
+
+  @override
+  String get showingSaved => 'المحفوظة فقط';
+
+  @override
+  String get filterAudioSurahsHint => 'تصفية حسب اسم السورة أو الرقم...';
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get filterPending => 'غير منزل';
+
+  @override
+  String get savedLabel => 'محفوظ';
+
+  @override
+  String get enableLabel => 'تفعيل';
+
+  @override
+  String get resetFilters => 'إعادة التصفية';
+
+  @override
+  String get noMatchingSurahs => 'لا توجد سور مطابقة';
+
+  @override
+  String get noMatchingTranslations => 'لا توجد ترجمات مطابقة';
+
+  @override
+  String downloadedItemToast(String name) {
+    return 'تم تنزيل $name';
+  }
+
+  @override
+  String removedAudioToast(String name) {
+    return 'تم حذف صوت $name';
+  }
+
+  @override
+  String switchedReciterToast(String name) {
+    return 'تم تغيير القارئ إلى $name';
+  }
+
+  @override
+  String enabledItemToast(String name) {
+    return 'تم تفعيل $name';
+  }
+
+  @override
+  String disabledItemToast(String name) {
+    return 'تم تعطيل $name';
+  }
+
+  @override
+  String deletedItemToast(String name) {
+    return 'تم حذف $name';
+  }
+
+  @override
+  String get catalogUpToDateToast => 'قائمة الترجمات محدثة';
 }

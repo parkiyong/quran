@@ -1096,6 +1096,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All {count} Mushaf pages verified'**
   String mushafDataVerifiedToast(int count);
+
+  /// No description provided for @activeReciterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Reciter'**
+  String get activeReciterLabel;
+
+  /// No description provided for @surahsSavedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} of {total} Surahs saved'**
+  String surahsSavedSummary(int saved, int total);
+
+  /// No description provided for @translationsAndTafseerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translations & Tafseer'**
+  String get translationsAndTafseerLabel;
+
+  /// No description provided for @activeTranslationsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Active Translation} other{{count} Active Translations}}'**
+  String activeTranslationsCount(int count);
+
+  /// No description provided for @downloadedForOfflineSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} downloaded for offline reading'**
+  String downloadedForOfflineSummary(int count);
+
+  /// No description provided for @viewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'View Saved'**
+  String get viewSaved;
+
+  /// No description provided for @showingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing Saved'**
+  String get showingSaved;
+
+  /// No description provided for @filterAudioSurahsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by Surah name or number...'**
+  String get filterAudioSurahsHint;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @filterPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get filterPending;
+
+  /// No description provided for @savedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedLabel;
+
+  /// No description provided for @enableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get enableLabel;
+
+  /// No description provided for @resetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Filters'**
+  String get resetFilters;
+
+  /// No description provided for @noMatchingSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching Surahs'**
+  String get noMatchingSurahs;
+
+  /// No description provided for @noMatchingTranslations.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching translations'**
+  String get noMatchingTranslations;
+
+  /// No description provided for @downloadedItemToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {name}'**
+  String downloadedItemToast(String name);
+
+  /// No description provided for @removedAudioToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {name} audio'**
+  String removedAudioToast(String name);
+
+  /// No description provided for @switchedReciterToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched reciter to {name}'**
+  String switchedReciterToast(String name);
+
+  /// No description provided for @enabledItemToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled {name}'**
+  String enabledItemToast(String name);
+
+  /// No description provided for @disabledItemToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled {name}'**
+  String disabledItemToast(String name);
+
+  /// No description provided for @deletedItemToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {name}'**
+  String deletedItemToast(String name);
+
+  /// No description provided for @catalogUpToDateToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation catalog is up to date'**
+  String get catalogUpToDateToast;
 }
 
 class _AppLocalizationsDelegate

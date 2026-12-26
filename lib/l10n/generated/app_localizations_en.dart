@@ -568,4 +568,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String mushafDataVerifiedToast(int count) {
     return 'All $count Mushaf pages verified';
   }
+
+  @override
+  String get activeReciterLabel => 'Active Reciter';
+
+  @override
+  String surahsSavedSummary(int saved, int total) {
+    return '$saved of $total Surahs saved';
+  }
+
+  @override
+  String get translationsAndTafseerLabel => 'Translations & Tafseer';
+
+  @override
+  String activeTranslationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Active Translations',
+      one: '1 Active Translation',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String downloadedForOfflineSummary(int count) {
+    return '$count downloaded for offline reading';
+  }
+
+  @override
+  String get viewSaved => 'View Saved';
+
+  @override
+  String get showingSaved => 'Showing Saved';
+
+  @override
+  String get filterAudioSurahsHint => 'Filter by Surah name or number...';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterPending => 'Pending';
+
+  @override
+  String get savedLabel => 'Saved';
+
+  @override
+  String get enableLabel => 'Enable';
+
+  @override
+  String get resetFilters => 'Reset Filters';
+
+  @override
+  String get noMatchingSurahs => 'No matching Surahs';
+
+  @override
+  String get noMatchingTranslations => 'No matching translations';
+
+  @override
+  String downloadedItemToast(String name) {
+    return 'Downloaded $name';
+  }
+
+  @override
+  String removedAudioToast(String name) {
+    return 'Removed $name audio';
+  }
+
+  @override
+  String switchedReciterToast(String name) {
+    return 'Switched reciter to $name';
+  }
+
+  @override
+  String enabledItemToast(String name) {
+    return 'Enabled $name';
+  }
+
+  @override
+  String disabledItemToast(String name) {
+    return 'Disabled $name';
+  }
+
+  @override
+  String deletedItemToast(String name) {
+    return 'Deleted $name';
+  }
+
+  @override
+  String get catalogUpToDateToast => 'Translation catalog is up to date';
 }
