@@ -1,6 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/models/quran_models.dart';
+import 'sqlite_helpers.dart';
 
 class BookmarksDatabase {
   BookmarksDatabase(this.dbPath) {
@@ -9,14 +10,8 @@ class BookmarksDatabase {
 
   final String dbPath;
 
-  T _withDb<T>(T Function(Database db) action) {
-    final db = sqlite3.open(dbPath);
-    try {
-      return action(db);
-    } finally {
-      db.dispose();
-    }
-  }
+  T _withDb<T>(T Function(Database db) action) =>
+      withSqliteDb(dbPath, action, mode: OpenMode.readWriteCreate);
 
   T _inTransaction<T>(Database db, T Function() action) {
     db.execute('BEGIN');

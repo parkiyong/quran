@@ -214,8 +214,8 @@ class AudioController extends ChangeNotifier {
   Future<void> playPage(int page) {
     final bounds = _activeQuranInfo.getPageBounds(page);
     return playFrom(
-      SuraAyah(bounds[0], bounds[1]),
-      end: SuraAyah(bounds[2], bounds[3]),
+      SuraAyah(bounds.startSura, bounds.startAyah),
+      end: SuraAyah(bounds.endSura, bounds.endAyah),
     );
   }
 

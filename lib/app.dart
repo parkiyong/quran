@@ -161,12 +161,10 @@ class _QuranAppState extends State<QuranApp> {
             UiThemeMode.dark => ThemeMode.dark,
           };
 
-          final platformBrightness = MediaQuery.platformBrightnessOf(context);
-          final isDarkUi = switch (settingsStore.settings.uiThemeMode) {
-            UiThemeMode.dark => true,
-            UiThemeMode.light => false,
-            UiThemeMode.system => platformBrightness == Brightness.dark,
-          };
+          final isDarkUi = QuranTheme.isDarkUiFor(
+            context,
+            settingsStore.settings.uiThemeMode,
+          );
           final overlayStyle = QuranTheme.systemOverlayStyleFor(
             isDarkUi: isDarkUi,
           );

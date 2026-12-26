@@ -141,54 +141,37 @@ class DownloadStore extends ChangeNotifier {
       return check();
     }
 
-    final hasImages = emitAndCheck(
-      1,
-      MushafBundleStep.images,
-      'Verifying page images...',
-      () => _fileManager.hasAllPageImages(provider),
-    );
-    if (stepDelay > Duration.zero) {
-      await Future<void>.delayed(stepDelay);
-    }
-    if (_disposed) return false;
-    if (!hasImages) {
-      _state = const DownloadProgressState(phase: DownloadPhase.idle);
-      _safeNotify();
-      return false;
-    }
-    completed.add(MushafBundleStep.images);
+    final steps = <(MushafBundleStep, String, bool Function())>[
+      (
+        MushafBundleStep.images,
+        'Verifying page images...',
+        () => _fileManager.hasAllPageImages(provider),
+      ),
+      (
+        MushafBundleStep.ayahInfo,
+        'Verifying ayah coordinates...',
+        () => _fileManager.hasAyahInfoDatabase(provider),
+      ),
+      (
+        MushafBundleStep.arabicDb,
+        'Verifying Arabic text database...',
+        () => _fileManager.hasArabicDatabase(provider),
+      ),
+    ];
 
-    final hasAyahInfo = emitAndCheck(
-      2,
-      MushafBundleStep.ayahInfo,
-      'Verifying ayah coordinates...',
-      () => _fileManager.hasAyahInfoDatabase(provider),
-    );
-    if (stepDelay > Duration.zero) {
-      await Future<void>.delayed(stepDelay);
-    }
-    if (_disposed) return false;
-    if (!hasAyahInfo) {
-      _state = const DownloadProgressState(phase: DownloadPhase.idle);
-      _safeNotify();
-      return false;
-    }
-    completed.add(MushafBundleStep.ayahInfo);
-
-    final hasArabicDb = emitAndCheck(
-      3,
-      MushafBundleStep.arabicDb,
-      'Verifying Arabic text database...',
-      () => _fileManager.hasArabicDatabase(provider),
-    );
-    if (stepDelay > Duration.zero) {
-      await Future<void>.delayed(stepDelay);
-    }
-    if (_disposed) return false;
-    if (!hasArabicDb) {
-      _state = const DownloadProgressState(phase: DownloadPhase.idle);
-      _safeNotify();
-      return false;
+    for (var i = 0; i < steps.length; i++) {
+      final (bundleStep, label, check) = steps[i];
+      final ok = emitAndCheck(i + 1, bundleStep, label, check);
+      if (stepDelay > Duration.zero) {
+        await Future<void>.delayed(stepDelay);
+      }
+      if (_disposed) return false;
+      if (!ok) {
+        _state = const DownloadProgressState(phase: DownloadPhase.idle);
+        _safeNotify();
+        return false;
+      }
+      completed.add(bundleStep);
     }
 
     _state = DownloadProgressState(
@@ -199,11 +182,7 @@ class DownloadStore extends ChangeNotifier {
       bytesDownloaded: 3,
       totalBytes: 3,
       mushafType: type,
-      completedSteps: const {
-        MushafBundleStep.images,
-        MushafBundleStep.ayahInfo,
-        MushafBundleStep.arabicDb,
-      },
+      completedSteps: Set<MushafBundleStep>.unmodifiable(completed),
     );
     _safeNotify();
     return true;

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/models/quran_models.dart';
+import 'sqlite_helpers.dart';
 
 class AyahInfoDatabase {
   AyahInfoDatabase(this.dbPath, {this.pageWidth = 1024});
@@ -10,17 +11,8 @@ class AyahInfoDatabase {
   final String dbPath;
   final int pageWidth;
 
-  T _withDb<T>(T Function(Database db) action) {
-    final db = sqlite3.open(dbPath, mode: OpenMode.readOnly);
-    try {
-      return action(db);
-    } finally {
-      db.dispose();
-    }
-  }
-
   PageCoordinates getPageCoordinates(int page, {bool wantBounds = true}) {
-    return _withDb((db) {
+    return withSqliteDb(dbPath, (db) {
       final bounds = wantBounds ? _queryPageBounds(db, page) : const AyahRect();
       final headers = _tableExists(db, 'sura_headers')
           ? _querySuraHeaders(db, page)
@@ -38,7 +30,7 @@ class AyahInfoDatabase {
   }
 
   AyahCoordinates getAyahCoordinates(int page, {double underlineRaiseRatio = 0}) {
-    return _withDb((db) {
+    return withSqliteDb(dbPath, (db) {
       final rawMap = <String, List<AyahBounds>>{};
       final rows = db.select(
         '''

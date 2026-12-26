@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/page_provider.dart';
@@ -32,31 +30,12 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with FloatingToastMixin {
   static const String _sampleArabicVerse =
       'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ';
   static const String _sampleTranslationVerse =
       'All praise is due to Allah, Lord of the worlds.';
-
-  String? _toastMessage;
-  Timer? _toastTimer;
-
-  @override
-  void dispose() {
-    _toastTimer?.cancel();
-    _toastTimer = null;
-    super.dispose();
-  }
-
-  void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toastMessage = message);
-    _toastTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() => _toastMessage = null);
-      }
-    });
-  }
 
   Future<void> _handleVerifyData(
     AppDependencies deps,
@@ -77,7 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final pageCount = PageProviderRegistry.getProvider(
         mushafType,
       ).dataSource.numberOfPages;
-      _showToast(context.l10n.mushafDataVerifiedToast(pageCount));
+      showToast(context.l10n.mushafDataVerifiedToast(pageCount));
     } else {
       widget.onOpenDataPrompt();
     }
@@ -96,11 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context, _) {
         final s = deps.settingsStore.settings;
         final downloadState = deps.downloadStore.state;
-        final isDarkUi = switch (s.uiThemeMode) {
-          UiThemeMode.dark => true,
-          UiThemeMode.light => false,
-          UiThemeMode.system => Theme.of(context).brightness == Brightness.dark,
-        };
+        final isDarkUi = QuranTheme.isDarkUiFor(context, s.uiThemeMode);
         final palette = QuranReaderPalette.forDark(isDarkUi);
         final paper = resolveSettingsPaperColors(
           s.pageAppearance,
@@ -551,14 +526,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               // Floating Pill Toast
-              if (_toastMessage != null)
+              if (toastMessage != null)
                 Positioned(
                   bottom: mediaPadding.bottom + 20,
                   left: 16,
                   right: 16,
                   child: Center(
                     child: ReaderFloatingToast(
-                      message: _toastMessage!,
+                      message: toastMessage!,
                       palette: palette,
                     ),
                   ),

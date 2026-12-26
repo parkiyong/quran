@@ -2,20 +2,14 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/data/quran_display_data.dart';
 import '../../core/models/quran_models.dart';
+import 'sqlite_helpers.dart';
 
 class QuranTextDatabase {
   QuranTextDatabase(this.dbPath);
 
   final String dbPath;
 
-  T _withDb<T>(T Function(Database db) action) {
-    final db = sqlite3.open(dbPath, mode: OpenMode.readOnly);
-    try {
-      return action(db);
-    } finally {
-      db.dispose();
-    }
-  }
+  T _withDb<T>(T Function(Database db) action) => withSqliteDb(dbPath, action);
 
   int getSchemaVersion() => _getProperty('schema_version');
   int getTextVersion() => _getProperty('text_version');

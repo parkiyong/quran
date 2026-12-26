@@ -647,7 +647,7 @@ abstract final class QuranDisplayData {
     if (!quranInfo.isValidPage(page)) return '';
     final bounds = quranInfo.getPageBounds(page);
     final names = <String>[];
-    for (var s = bounds[0]; s <= bounds[2]; s++) {
+    for (var s = bounds.startSura; s <= bounds.endSura; s++) {
       names.add(
         getSuraName(s, wantPrefix: true, useArabicNames: useArabicNames),
       );

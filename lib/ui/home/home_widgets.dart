@@ -275,7 +275,8 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
     final suraNum = info.getSuraOnPage(safePage);
     final juzNum = info.getJuzForDisplayFromPage(safePage);
     final totalAyahs = math.max(1, info.getNumberOfAyahs(suraNum));
-    final endAyahInSura = bounds[0] == bounds[2] ? bounds[3] : totalAyahs;
+    final endAyahInSura =
+        bounds.startSura == bounds.endSura ? bounds.endAyah : totalAyahs;
     final progressPct = ((endAyahInSura / totalAyahs) * 100)
         .round()
         .clamp(1, 100);
@@ -286,11 +287,11 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
       wantPrefix: true,
       useArabicNames: useArabic,
     );
-    final ayahLabel = bounds[0] == bounds[2]
-        ? (bounds[1] == bounds[3]
-              ? l10n.singleAyahLabel(bounds[1])
-              : l10n.ayahRangeLabel(bounds[1], bounds[3]))
-        : l10n.ayahRangeLabel(bounds[1], totalAyahs);
+    final ayahLabel = bounds.startSura == bounds.endSura
+        ? (bounds.startAyah == bounds.endAyah
+              ? l10n.singleAyahLabel(bounds.startAyah)
+              : l10n.ayahRangeLabel(bounds.startAyah, bounds.endAyah))
+        : l10n.ayahRangeLabel(bounds.startAyah, totalAyahs);
     final detailLine =
         '${l10n.pageNumber(safePage)} • $ayahLabel • ${l10n.juzNumber(juzNum)}';
     final pad = widget.isWide ? 24.0 : 20.0;

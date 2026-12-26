@@ -75,24 +75,16 @@ class QuranContentService {
       }
     }
 
-    final activeFiles = _settingsStore.settings.activeTranslationFileNames;
-    final catalogByFile = {
-      for (final item in _translationsStore.translations)
-        item.translation.fileName: item.translation.displayName,
-    };
-
-    final translationMaps = <(String, Map<String, QuranText>)>[];
-    for (final fileName in activeFiles) {
-      final db = _getTextDb(fileName);
-      if (db == null) continue;
-      final name = catalogByFile[fileName] ??
-          fileName.replaceFirst('quran.', '').replaceFirst('.db', '');
-      final verses = db.getVerses(range, isArabic: false, translatorName: name);
-      translationMaps.add((
-        name,
-        {for (final v in verses) '${v.sura}:${v.ayah}': v},
-      ));
-    }
+    final translationMaps = <(String, Map<String, QuranText>)>[
+      for (final (:name, :db) in _activeTranslationDbs())
+        (
+          name,
+          {
+            for (final v in db.getVerses(range, isArabic: false, translatorName: name))
+              '${v.sura}:${v.ayah}': v,
+          },
+        ),
+    ];
 
     final results = <VerseWithTranslations>[];
     for (var sura = range.startSura; sura <= range.endingSura; sura++) {
@@ -141,24 +133,12 @@ class QuranContentService {
     final arabicText =
         arabicDb?.getVerses(range, isArabic: true).firstOrNull?.text ?? '';
 
-    final activeFiles = _settingsStore.settings.activeTranslationFileNames;
-    final catalogByFile = {
-      for (final item in _translationsStore.translations)
-        item.translation.fileName: item.translation.displayName,
-    };
-
-    final transList = <VerseTranslationEntry>[];
-    for (final fileName in activeFiles) {
-      final db = _getTextDb(fileName);
-      if (db == null) continue;
-      final name = catalogByFile[fileName] ??
-          fileName.replaceFirst('quran.', '').replaceFirst('.db', '');
-      final verse =
-          db.getVerses(range, isArabic: false, translatorName: name).firstOrNull;
-      if (verse != null) {
-        transList.add(VerseTranslationEntry(translatorName: name, text: verse));
-      }
-    }
+    final transList = <VerseTranslationEntry>[
+      for (final (:name, :db) in _activeTranslationDbs())
+        if (db.getVerses(range, isArabic: false, translatorName: name).firstOrNull
+            case final verse?)
+          VerseTranslationEntry(translatorName: name, text: verse),
+    ];
 
     return VerseWithTranslations(
       sura: sura,
@@ -198,16 +178,7 @@ class QuranContentService {
       }
     }
 
-    final activeFiles = _settingsStore.settings.activeTranslationFileNames;
-    final catalogByFile = {
-      for (final item in _translationsStore.translations)
-        item.translation.fileName: item.translation.displayName,
-    };
-    for (final fileName in activeFiles) {
-      final db = _getTextDb(fileName);
-      if (db == null) continue;
-      final name = catalogByFile[fileName] ??
-          fileName.replaceFirst('quran.', '').replaceFirst('.db', '');
+    for (final (:name, :db) in _activeTranslationDbs()) {
       for (final hit in db.search(trimmed, isArabic: false, translatorName: name)) {
         results.add(
           SearchResultItem(
@@ -223,6 +194,22 @@ class QuranContentService {
     }
 
     return results;
+  }
+
+  List<({String name, QuranTextDatabase db})> _activeTranslationDbs() {
+    final catalogByFile = {
+      for (final item in _translationsStore.translations)
+        item.translation.fileName: item.translation.displayName,
+    };
+    return [
+      for (final fileName in _settingsStore.settings.activeTranslationFileNames)
+        if (_getTextDb(fileName) case final db?)
+          (
+            name: catalogByFile[fileName] ??
+                fileName.replaceFirst('quran.', '').replaceFirst('.db', ''),
+            db: db,
+          ),
+    ];
   }
 
   String formatShareableVerseText(VerseWithTranslations verse) {

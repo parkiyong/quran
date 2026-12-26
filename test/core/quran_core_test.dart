@@ -146,9 +146,9 @@ void main() {
       final info = QuranInfo(QaloonDataSource());
       for (var p = info.firstPage; p <= info.numberOfPages; p++) {
         final bounds = info.getPageBounds(p);
-        expect(bounds[1], lessThanOrEqualTo(info.getNumberOfAyahs(bounds[0])),
+        expect(bounds.startAyah, lessThanOrEqualTo(info.getNumberOfAyahs(bounds.startSura)),
             reason: 'Page $p start ayah out of bounds');
-        expect(bounds[3], lessThanOrEqualTo(info.getNumberOfAyahs(bounds[2])),
+        expect(bounds.endAyah, lessThanOrEqualTo(info.getNumberOfAyahs(bounds.endSura)),
             reason: 'Page $p end ayah out of bounds');
       }
       for (final q in info.quarters) {

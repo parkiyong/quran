@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -36,14 +35,12 @@ class PagerScreen extends StatefulWidget {
   State<PagerScreen> createState() => _PagerScreenState();
 }
 
-class _PagerScreenState extends State<PagerScreen> {
+class _PagerScreenState extends State<PagerScreen> with FloatingToastMixin {
   final LayerLink _appearanceLink = LayerLink();
   late PageController _pageController;
   late int _currentPage;
   bool _showChrome = true;
   bool _appearancePopoverOpen = false;
-  String? _toastMessage;
-  Timer? _toastTimer;
   SuraAyah? _selectedVerse;
   AudioController? _audioController;
   void Function(SuraAyah, int)? _verseCallback;
@@ -92,23 +89,11 @@ class _PagerScreenState extends State<PagerScreen> {
 
   @override
   void dispose() {
-    _toastTimer?.cancel();
-    _toastTimer = null;
     if (identical(_audioController?.onActiveVerseChanged, _verseCallback)) {
       _audioController?.onActiveVerseChanged = null;
     }
     _pageController.dispose();
     super.dispose();
-  }
-
-  void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toastMessage = message);
-    _toastTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() => _toastMessage = null);
-      }
-    });
   }
 
   void _toggleAppearancePopover() {
@@ -134,7 +119,7 @@ class _PagerScreenState extends State<PagerScreen> {
       ReaderViewMode.translation => l10n.viewModeTranslation,
       ReaderViewMode.splitMushafAndTranslation => l10n.viewModeSplit,
     };
-    _showToast(label);
+    showToast(label);
   }
 
   void _handleSelectVerse(SuraAyah verse, QuranInfo info) {
@@ -146,7 +131,7 @@ class _PagerScreenState extends State<PagerScreen> {
     });
     if (deps.audioController.state.isPlaying) {
       final bounds = info.getPageBounds(_currentPage);
-      final pageEnd = SuraAyah(bounds[2], bounds[3]);
+      final pageEnd = SuraAyah(bounds.endSura, bounds.endAyah);
       final end = verse <= pageEnd
           ? pageEnd
           : SuraAyah(verse.sura, info.getNumberOfAyahs(verse.sura));
@@ -273,11 +258,7 @@ class _PagerScreenState extends State<PagerScreen> {
           nightTextBrightness: settings.nightModeTextBrightness,
           nightBgBrightness: settings.nightModeBackgroundBrightness,
         );
-        final isDarkUi = switch (settings.uiThemeMode) {
-          UiThemeMode.dark => true,
-          UiThemeMode.light => false,
-          UiThemeMode.system => Theme.of(context).brightness == Brightness.dark,
-        };
+        final isDarkUi = QuranTheme.isDarkUiFor(context, settings.uiThemeMode);
         final readerPalette = QuranReaderPalette.forDark(isDarkUi);
         final audioVerse = deps.audioController.currentVerseListenable.value;
         final isPlaying = deps.audioController.state.isPlaying;
@@ -431,7 +412,7 @@ class _PagerScreenState extends State<PagerScreen> {
                       final added = deps.bookmarksStore.togglePageBookmark(
                         _currentPage,
                       );
-                      _showToast(
+                      showToast(
                         added
                             ? l10n.pageBookmarkedToast(_currentPage)
                             : l10n.bookmarkRemovedToast,
@@ -485,7 +466,7 @@ class _PagerScreenState extends State<PagerScreen> {
                               ),
                             );
                             if (context.mounted) {
-                              _showToast(l10n.ayahCopied);
+                              showToast(l10n.ayahCopied);
                             }
                           },
                           onShareText: () {
@@ -563,14 +544,14 @@ class _PagerScreenState extends State<PagerScreen> {
                 ),
               ],
               // Floating toast notification
-              if (_toastMessage != null)
+              if (toastMessage != null)
                 Positioned(
                   top: mediaPadding.top + 76,
                   left: 16,
                   right: 16,
                   child: Center(
                     child: ReaderFloatingToast(
-                      message: _toastMessage!,
+                      message: toastMessage!,
                       palette: readerPalette,
                     ),
                   ),

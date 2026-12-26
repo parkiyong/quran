@@ -1,4 +1,4 @@
-import 'package:sqlite3/sqlite3.dart';
+import 'sqlite_helpers.dart';
 
 class AyahTimingEntry {
   const AyahTimingEntry({
@@ -19,8 +19,7 @@ class SuraTimingDatabase {
 
   List<AyahTimingEntry> getAyahTimingsForSura(int sura) {
     try {
-      final db = sqlite3.open(dbPath, mode: OpenMode.readOnly);
-      try {
+      return withSqliteDb(dbPath, (db) {
         final rows = db.select(
           'SELECT sura, ayah, time FROM timings WHERE sura = ? ORDER BY ayah ASC',
           [sura],
@@ -33,9 +32,7 @@ class SuraTimingDatabase {
               timeMs: (r.columnAt(2) as num).toInt(),
             ),
         ];
-      } finally {
-        db.dispose();
-      }
+      });
     } catch (_) {
       return const [];
     }

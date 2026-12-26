@@ -15,7 +15,7 @@ class ShareService {
       Clipboard.setData(ClipboardData(text: text));
 
   Future<void> shareText(String text, {String? subject}) =>
-      Share.share(text, subject: subject);
+      SharePlus.instance.share(ShareParams(text: text, subject: subject));
 
   Future<String> sharePngImage(
     Uint8List pngBytes,
@@ -24,7 +24,9 @@ class ShareService {
   }) async {
     final filePath = p.join(_fileManager.tempDir, fileName);
     await File(filePath).writeAsBytes(pngBytes, flush: true);
-    await Share.shareXFiles([XFile(filePath)], text: caption);
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(filePath)], text: caption),
+    );
     return filePath;
   }
 }

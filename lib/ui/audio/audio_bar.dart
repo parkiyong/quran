@@ -293,8 +293,8 @@ class AudioBar extends StatelessWidget {
                                                         currentPage,
                                                       );
                                                   final pageEnd = SuraAyah(
-                                                    bounds[2],
-                                                    bounds[3],
+                                                    bounds.endSura,
+                                                    bounds.endAyah,
                                                   );
                                                   final end =
                                                       selectedVerse! <= pageEnd
@@ -493,11 +493,10 @@ void showQariPickerSheet(
   ValueChanged<Qari>? onSelected,
 }) {
   final settingsStore = AppScope.of(context).settingsStore;
-  final isDarkUi = switch (settingsStore.settings.uiThemeMode) {
-    UiThemeMode.dark => true,
-    UiThemeMode.light => false,
-    UiThemeMode.system => Theme.of(context).brightness == Brightness.dark,
-  };
+  final isDarkUi = QuranTheme.isDarkUiFor(
+    context,
+    settingsStore.settings.uiThemeMode,
+  );
   final palette = QuranReaderPalette.forDark(isDarkUi);
   final media = MediaQuery.sizeOf(context);
   final isWide = media.width >= 640;

@@ -20,11 +20,7 @@ class ReaderAppearanceSettings extends StatelessWidget {
       listenable: settingsStore,
       builder: (context, _) {
         final s = settingsStore.settings;
-        final isDarkUi = switch (s.uiThemeMode) {
-          UiThemeMode.dark => true,
-          UiThemeMode.light => false,
-          UiThemeMode.system => Theme.of(context).brightness == Brightness.dark,
-        };
+        final isDarkUi = QuranTheme.isDarkUiFor(context, s.uiThemeMode);
         final palette = QuranReaderPalette.forDark(isDarkUi);
 
         return SegmentedListGroup(
