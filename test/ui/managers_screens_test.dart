@@ -659,6 +659,57 @@ void main() {
     },
   );
 
+  testWidgets(
+    'TranslationManagerScreen resets selected language filter to All when language disappears on refresh and does not re-apply it when it returns',
+    (tester) async {
+      var includeAmharic = true;
+      streamHandler = (request, _) async {
+        final decoded =
+            jsonDecode(_sampleCatalogJson()) as Map<String, dynamic>;
+        final data = (decoded['data'] as List).where((item) {
+          if (includeAmharic) return true;
+          return (item as Map<String, dynamic>)['languageCode'] != 'am';
+        }).toList();
+        final bytes = utf8.encode(jsonEncode({'data': data}));
+        return http.StreamedResponse(
+          Stream<List<int>>.value(bytes),
+          200,
+          contentLength: bytes.length,
+          request: request,
+        );
+      };
+
+      await tester.pumpWidget(buildTestApp(const TranslationManagerScreen()));
+      await tester.pumpAndSettle();
+
+      // Select AM filter
+      await tester.tap(find.byKey(const ValueKey('translation_filter_AM')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('translation_card_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('translation_card_2')), findsNothing);
+
+      // Refresh catalog without AM -> falls back and resets to All
+      includeAmharic = false;
+      await tester.tap(find.byKey(const ValueKey('translation_manager_refresh')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('translation_filter_AM')), findsNothing);
+      expect(find.byKey(const ValueKey('translation_card_2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('translation_card_3')), findsOneWidget);
+
+      // Refresh again with AM restored -> stays on All instead of silently re-applying AM
+      includeAmharic = true;
+      await tester.tap(find.byKey(const ValueKey('translation_manager_refresh')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('translation_filter_AM')), findsOneWidget);
+      expect(find.byKey(const ValueKey('translation_card_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('translation_card_2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('translation_card_3')), findsOneWidget);
+
+      // Drain toast timer cleanly
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
   for (final size in const [Size(390, 844), Size(768, 1024)]) {
     for (final uiMode in const [UiThemeMode.light, UiThemeMode.dark]) {
       for (final locale in const [Locale('en'), Locale('ar')]) {

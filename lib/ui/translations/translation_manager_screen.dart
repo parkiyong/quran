@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/quran_models.dart';
+import '../../state/translations_store.dart';
 import '../app_scope.dart';
 import '../l10n_ext.dart';
 import '../managers/manager_widgets.dart';
@@ -40,6 +41,7 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
 
   final TextEditingController _searchController = TextEditingController();
 
+  TranslationsStore? _store;
   String _query = '';
   String _selectedFilter = _filterAll;
   String? _toastMessage;
@@ -58,11 +60,39 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextStore = AppScope.of(context).translationsStore;
+    if (_store != nextStore) {
+      _store?.removeListener(_reconcileSelectedFilter);
+      _store = nextStore;
+      _store!.addListener(_reconcileSelectedFilter);
+    }
+  }
+
+  @override
   void dispose() {
+    _store?.removeListener(_reconcileSelectedFilter);
     _toastTimer?.cancel();
     _toastTimer = null;
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _reconcileSelectedFilter() {
+    final store = _store;
+    if (!mounted || store == null) return;
+    if (_selectedFilter == _filterAll || _selectedFilter == _filterDownloaded) {
+      return;
+    }
+    final stillExists = store.translations.any(
+      (item) =>
+          (item.translation.languageCode ?? '').trim().toUpperCase() ==
+          _selectedFilter,
+    );
+    if (!stillExists) {
+      setState(() => _selectedFilter = _filterAll);
+    }
   }
 
   void _showToast(String message) {
