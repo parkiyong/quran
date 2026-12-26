@@ -7,6 +7,7 @@ import '../../core/models/quran_models.dart';
 import '../../state/audio_controller.dart';
 import '../app_scope.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../theme/quran_theme.dart';
 
 export 'audio_manager_screen.dart';
@@ -67,7 +68,8 @@ class AudioBar extends StatelessWidget {
         final rangeRepeatActive = state.rangeRepeatCount != 0;
         final hPad = isWide ? 24.0 : 12.0;
         final bPad = isWide ? 20.0 : 12.0;
-        final innerHPad = isWide ? 20.0 : 16.0;
+        final innerHPad = isWide ? 20.0 : 12.0;
+        final dockRadius = BorderRadius.circular(M3EShapes.floatingDockRadius);
 
         return SafeArea(
           top: false,
@@ -80,7 +82,7 @@ class AudioBar extends StatelessWidget {
                 child: DecoratedBox(
                   key: const ValueKey('floating_audio_dock'),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: dockRadius,
                     boxShadow: [
                       BoxShadow(
                         color: palette.dockShadow,
@@ -90,7 +92,7 @@ class AudioBar extends StatelessWidget {
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: dockRadius,
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                       child: Material(
@@ -98,24 +100,36 @@ class AudioBar extends StatelessWidget {
                         child: Container(
                           decoration: BoxDecoration(
                             color: palette.surfaceGlass,
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: dockRadius,
                             border: Border.all(color: palette.dockBorder),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _DockProgressBar(
-                                progress: state.ayahProgress,
-                                isLoading: state.isLoading,
-                                palette: palette,
-                                isDark: dark,
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  12,
+                                  16,
+                                  0,
+                                ),
+                                child: WavyProgressIndicator(
+                                  key: const ValueKey('audio_wavy_progress'),
+                                  progress: state.ayahProgress,
+                                  isPlaying: state.isPlaying,
+                                  isLoading: state.isLoading,
+                                  activeColor: palette.accent,
+                                  trackColor: dark
+                                      ? const Color(0x1AFFFFFF)
+                                      : const Color(0xB3E2E8F0),
+                                ),
                               ),
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   innerHPad,
                                   10,
                                   innerHPad,
-                                  10,
+                                  12,
                                 ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
@@ -130,8 +144,8 @@ class AudioBar extends StatelessWidget {
                                             ),
                                             child: Padding(
                                               padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
+                                                  EdgeInsets.symmetric(
+                                                    horizontal: isWide ? 4 : 2,
                                                     vertical: 4,
                                                   ),
                                               child: Column(
@@ -162,7 +176,7 @@ class AudioBar extends StatelessWidget {
                                                                     .displayFontFallback,
                                                             fontSize: isWide
                                                                 ? 15
-                                                                : 14,
+                                                                : 13,
                                                             fontWeight:
                                                                 FontWeight.w700,
                                                             color: palette
@@ -205,36 +219,63 @@ class AudioBar extends StatelessWidget {
                                           ),
                                         ),
                                         const SizedBox(width: 4),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            _DockIconButton(
+                                        ConnectedButtonGroup(
+                                          variant: ConnectedButtonVariant.tonal,
+                                          palette: palette,
+                                          items: [
+                                            ConnectedButtonItem(
                                               key: const ValueKey(
                                                 'audio_prev_button',
                                               ),
                                               tooltip: l10n.previousAyah,
                                               icon: Icons.skip_previous_rounded,
                                               iconSize: 20,
-                                              color: palette.textSecondary,
-                                              disabledColor: palette.textMuted
-                                                  .withValues(alpha: 0.35),
-                                              hoverColor: palette.subtleSurface,
-                                              onPressed: state.isActive
+                                              width: 40,
+                                              minHeight: 40,
+                                              enabled: state.isActive,
+                                              inactiveForegroundColor:
+                                                  palette.textSecondary,
+                                              onTap: state.isActive
                                                   ? audio.previousAyah
                                                   : null,
                                             ),
-                                            const SizedBox(width: 2),
-                                            _PlayPauseGradientButton(
+                                            ConnectedButtonItem(
                                               key: const ValueKey(
                                                 'audio_play_pause_button',
                                               ),
                                               tooltip: state.isPlaying
                                                   ? l10n.pause
                                                   : l10n.play,
-                                              isPlaying: state.isPlaying,
-                                              isLoading: state.isLoading,
-                                              palette: palette,
-                                              onPressed: () {
+                                              active: state.isPlaying,
+                                              width: isWide ? 52 : 46,
+                                              minHeight: 40,
+                                              activeBackgroundColor:
+                                                  palette.accent,
+                                              inactiveBackgroundColor:
+                                                  palette.accent,
+                                              activeForegroundColor:
+                                                  Colors.white,
+                                              inactiveForegroundColor:
+                                                  Colors.white,
+                                              child: state.isLoading
+                                                  ? const SizedBox(
+                                                      width: 18,
+                                                      height: 18,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                            strokeWidth: 2.2,
+                                                            color: Colors.white,
+                                                          ),
+                                                    )
+                                                  : Icon(
+                                                      state.isPlaying
+                                                          ? Icons.pause_rounded
+                                                          : Icons
+                                                                .play_arrow_rounded,
+                                                      size: 24,
+                                                      color: Colors.white,
+                                                    ),
+                                              onTap: () {
                                                 if (state.isActive) {
                                                   audio.togglePlayPause();
                                                 } else if (selectedVerse !=
@@ -273,35 +314,35 @@ class AudioBar extends StatelessWidget {
                                                 }
                                               },
                                             ),
-                                            const SizedBox(width: 2),
-                                            _DockIconButton(
+                                            ConnectedButtonItem(
                                               key: const ValueKey(
                                                 'audio_next_button',
                                               ),
                                               tooltip: l10n.nextAyah,
                                               icon: Icons.skip_next_rounded,
                                               iconSize: 20,
-                                              color: palette.textSecondary,
-                                              disabledColor: palette.textMuted
-                                                  .withValues(alpha: 0.35),
-                                              hoverColor: palette.subtleSurface,
-                                              onPressed: state.isActive
+                                              width: 40,
+                                              minHeight: 40,
+                                              enabled: state.isActive,
+                                              inactiveForegroundColor:
+                                                  palette.textSecondary,
+                                              onTap: state.isActive
                                                   ? audio.nextAyah
                                                   : null,
                                             ),
-                                            const SizedBox(width: 2),
-                                            _DockIconButton(
+                                            ConnectedButtonItem(
                                               key: const ValueKey(
                                                 'audio_stop_button',
                                               ),
                                               tooltip: l10n.stop,
                                               icon: Icons.stop_rounded,
                                               iconSize: 18,
-                                              color: palette.textMuted,
-                                              disabledColor: palette.textMuted
-                                                  .withValues(alpha: 0.35),
-                                              hoverColor: palette.subtleSurface,
-                                              onPressed: state.isActive
+                                              width: 40,
+                                              minHeight: 40,
+                                              enabled: state.isActive,
+                                              inactiveForegroundColor:
+                                                  palette.textMuted,
+                                              onTap: state.isActive
                                                   ? audio.stop
                                                   : null,
                                             ),
@@ -309,63 +350,58 @@ class AudioBar extends StatelessWidget {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 8),
-                                    Divider(
-                                      height: 1,
-                                      thickness: 1,
-                                      color: palette.subtleDivider,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    LayoutBuilder(
-                                      builder: (context, constraints) {
-                                        return SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          child: ConstrainedBox(
-                                            constraints: BoxConstraints(
-                                              minWidth: constraints.maxWidth,
-                                            ),
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                _QuickControlPill(
-                                                  key: const ValueKey(
-                                                    'audio_speed_pill',
-                                                  ),
-                                                  label:
-                                                      '${l10n.playbackSpeed}: ${_formatSpeed(state.playbackSpeed)}',
-                                                  active: speedActive,
-                                                  palette: palette,
-                                                  onTap:
-                                                      audio.cyclePlaybackSpeed,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                _QuickControlPill(
-                                                  key: const ValueKey(
-                                                    'audio_verse_repeat_pill',
-                                                  ),
-                                                  label:
-                                                      '${l10n.repeatVerse}: ${_repeatLabel(context, state.verseRepeatCount)}',
-                                                  active: verseRepeatActive,
-                                                  palette: palette,
-                                                  onTap: audio.cycleVerseRepeat,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                _QuickControlPill(
-                                                  key: const ValueKey(
-                                                    'audio_range_repeat_pill',
-                                                  ),
-                                                  label:
-                                                      '${l10n.repeatRange}: ${_repeatLabel(context, state.rangeRepeatCount)}',
-                                                  active: rangeRepeatActive,
-                                                  palette: palette,
-                                                  onTap: audio.cycleRangeRepeat,
-                                                ),
-                                              ],
-                                            ),
+                                    const SizedBox(height: 10),
+                                    ConnectedButtonGroup(
+                                      variant: ConnectedButtonVariant.tonal,
+                                      expand: true,
+                                      palette: palette,
+                                      items: [
+                                        ConnectedButtonItem(
+                                          key: const ValueKey(
+                                            'audio_speed_pill',
                                           ),
-                                        );
-                                      },
+                                          label:
+                                              '${l10n.playbackSpeed}: ${_formatSpeed(state.playbackSpeed)}',
+                                          active: speedActive,
+                                          minHeight: 40,
+                                          fontSize: 11.5,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          onTap: audio.cyclePlaybackSpeed,
+                                        ),
+                                        ConnectedButtonItem(
+                                          key: const ValueKey(
+                                            'audio_verse_repeat_pill',
+                                          ),
+                                          label:
+                                              '${l10n.repeatVerse}: ${_repeatLabel(context, state.verseRepeatCount)}',
+                                          active: verseRepeatActive,
+                                          minHeight: 40,
+                                          fontSize: 11.5,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          onTap: audio.cycleVerseRepeat,
+                                        ),
+                                        ConnectedButtonItem(
+                                          key: const ValueKey(
+                                            'audio_range_repeat_pill',
+                                          ),
+                                          label:
+                                              '${l10n.repeatRange}: ${_repeatLabel(context, state.rangeRepeatCount)}',
+                                          active: rangeRepeatActive,
+                                          minHeight: 40,
+                                          fontSize: 11.5,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          onTap: audio.cycleRangeRepeat,
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -382,57 +418,6 @@ class AudioBar extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _DockProgressBar extends StatelessWidget {
-  const _DockProgressBar({
-    required this.progress,
-    required this.isLoading,
-    required this.palette,
-    required this.isDark,
-  });
-
-  final double progress;
-  final bool isLoading;
-  final QuranReaderPalette palette;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final trackColor = isDark
-        ? Colors.white.withValues(alpha: 0.10)
-        : palette.subtleSurface;
-
-    return SizedBox(
-      height: 4,
-      width: double.infinity,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: trackColor),
-        child: isLoading
-            ? LinearProgressIndicator(
-                minHeight: 4,
-                color: palette.accent,
-                backgroundColor: Colors.transparent,
-              )
-            : Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: AnimatedFractionallySizedBox(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  widthFactor: progress.clamp(0.0, 1.0),
-                  heightFactor: 1.0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [palette.accent, palette.accentTealLight],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-      ),
     );
   }
 }
@@ -497,171 +482,6 @@ class _PulsingStatusDotState extends State<_PulsingStatusDot>
         width: 8,
         height: 8,
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-    );
-  }
-}
-
-class _DockIconButton extends StatelessWidget {
-  const _DockIconButton({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.iconSize,
-    required this.color,
-    required this.disabledColor,
-    required this.hoverColor,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final double iconSize;
-  final Color color;
-  final Color disabledColor;
-  final Color hoverColor;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(999),
-        hoverColor: hoverColor,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(
-            icon,
-            size: iconSize,
-            color: enabled ? color : disabledColor,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlayPauseGradientButton extends StatelessWidget {
-  const _PlayPauseGradientButton({
-    super.key,
-    required this.tooltip,
-    required this.isPlaying,
-    required this.isLoading,
-    required this.palette,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final bool isPlaying;
-  final bool isLoading;
-  final QuranReaderPalette palette;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [palette.accent, palette.accentTeal],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: palette.accent.withValues(alpha: 0.30),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onPressed,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                child: isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Icon(
-                        isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        size: 24,
-                        color: Colors.white,
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickControlPill extends StatelessWidget {
-  const _QuickControlPill({
-    super.key,
-    required this.label,
-    required this.active,
-    required this.palette,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final QuranReaderPalette palette;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 40),
-        child: Center(
-          heightFactor: 1.0,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? palette.accentTint : palette.subtleSurface,
-              borderRadius: BorderRadius.circular(999),
-              border: active ? Border.all(color: palette.accentRing) : null,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: QuranTheme.uiFontFamily,
-                fontFamilyFallback: QuranTheme.uiFontFallback,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: active ? palette.accentDeep : palette.textSecondary,
-                height: 1.0,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -826,84 +646,72 @@ class _QariPickerContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Flexible(
-                  child: ListView.separated(
+                  child: ListView.builder(
                     shrinkWrap: true,
                     itemCount: qaris.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final qari = qaris[index];
                       final active = qari.id == selectedId;
-                      final bgColor = active
-                          ? (isDarkUi
-                                ? const Color(0x1A10B981)
-                                : const Color(0xB3ECFDF5))
-                          : Colors.transparent;
-                      final borderColor = active
-                          ? palette.accent
-                          : palette.border;
+                      final isLast = index == qaris.length - 1;
 
-                      return Material(
-                        color: bgColor,
-                        borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
-                          key: ValueKey('qari_option_${qari.id}'),
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          bottom: isLast ? 0 : M3EShapes.groupGap,
+                        ),
+                        child: SegmentedListItem(
+                          index: index,
+                          total: qaris.length,
+                          isActive: active,
+                          palette: palette,
+                          tapKey: ValueKey('qari_option_${qari.id}'),
+                          padding: const EdgeInsets.all(14),
                           onTap: () => onSelected(qari),
-                          borderRadius: BorderRadius.circular(16),
-                          hoverColor: palette.subtleSurface,
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: borderColor),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        qari.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily:
-                                              QuranTheme.displayFontFamily,
-                                          fontFamilyFallback:
-                                              QuranTheme.displayFontFallback,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                          color: palette.textPrimary,
-                                        ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      qari.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily:
+                                            QuranTheme.displayFontFamily,
+                                        fontFamilyFallback:
+                                            QuranTheme.displayFontFallback,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: palette.textPrimary,
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        qari.isGapless
-                                            ? l10n.gapless
-                                            : l10n.gapped,
-                                        style: TextStyle(
-                                          fontFamily: QuranTheme.uiFontFamily,
-                                          fontFamilyFallback:
-                                              QuranTheme.uiFontFallback,
-                                          fontSize: 12,
-                                          color: palette.textMuted,
-                                        ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      qari.isGapless
+                                          ? l10n.gapless
+                                          : l10n.gapped,
+                                      style: TextStyle(
+                                        fontFamily: QuranTheme.uiFontFamily,
+                                        fontFamilyFallback:
+                                            QuranTheme.uiFontFallback,
+                                        fontSize: 12,
+                                        color: palette.textMuted,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                if (active) ...[
-                                  const SizedBox(width: 8),
-                                  Icon(
-                                    Icons.check_rounded,
-                                    size: 18,
-                                    color: palette.accentDark,
-                                  ),
-                                ],
+                              ),
+                              if (active) ...[
+                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 18,
+                                  color: palette.accentDark,
+                                ),
                               ],
-                            ),
+                            ],
                           ),
                         ),
                       );

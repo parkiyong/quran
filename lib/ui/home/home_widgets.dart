@@ -7,6 +7,7 @@ import '../../core/data/quran_info.dart';
 import '../../core/models/quran_models.dart';
 import '../../state/bookmarks_store.dart';
 import '../l10n_ext.dart';
+import '../m3e/m3e_primitives.dart';
 import '../theme/quran_theme.dart';
 
 /// Filter options for Makki / Madani revelation period pills.
@@ -197,112 +198,12 @@ class _BookOpenPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
 }
 
-/// Responsive bento hero combining the Continue Reading gradient card with
-/// the Daily Reading Goal and Quick Audio mini bento tiles.
-class HomeBentoHeroSection extends StatelessWidget {
-  const HomeBentoHeroSection({
-    super.key,
-    required this.palette,
-    required this.isDarkUi,
-    required this.isWide,
-    required this.info,
-    required this.activePage,
-    required this.recentPages,
-    required this.isPlaying,
-    required this.audioSurahName,
-    required this.qariShortName,
-    required this.onResume,
-    required this.onSelectRecentPage,
-    required this.onToggleAudio,
-  });
-
-  final QuranReaderPalette palette;
-  final bool isDarkUi;
-  final bool isWide;
-  final QuranInfo info;
-  final int activePage;
-  final List<int> recentPages;
-  final bool isPlaying;
-  final String audioSurahName;
-  final String qariShortName;
-  final VoidCallback onResume;
-  final ValueChanged<int> onSelectRecentPage;
-  final VoidCallback onToggleAudio;
-
-  @override
-  Widget build(BuildContext context) {
-    final heroCard = ContinueReadingHeroCard(
-      info: info,
-      activePage: activePage,
-      recentPages: recentPages,
-      isWide: isWide,
-      onResume: onResume,
-      onSelectRecentPage: onSelectRecentPage,
-    );
-
-    final goalTile = DailyReadingGoalTile(
-      palette: palette,
-      isDarkUi: isDarkUi,
-    );
-
-    final audioTile = QuickAudioTile(
-      palette: palette,
-      isDarkUi: isDarkUi,
-      surahName: audioSurahName,
-      qariShortName: qariShortName,
-      isPlaying: isPlaying,
-      onTap: onToggleAudio,
-    );
-
-    if (isWide) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 2, child: heroCard),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 1,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: goalTile),
-                  const SizedBox(height: 12),
-                  Expanded(child: audioTile),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        heroCard,
-        const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: goalTile),
-              const SizedBox(width: 12),
-              Expanded(child: audioTile),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Emerald-to-teal diagonal gradient Continue Reading hero card with pulsing
-/// badge, Resume CTA pill, rounded progress bar, and scrollable Recent chips.
+/// badge, M3E SplitButton (Resume + Recent Pages dropdown), and progress bar.
 class ContinueReadingHeroCard extends StatefulWidget {
   const ContinueReadingHeroCard({
     super.key,
+    required this.palette,
     required this.info,
     required this.activePage,
     required this.recentPages,
@@ -311,6 +212,7 @@ class ContinueReadingHeroCard extends StatefulWidget {
     required this.onSelectRecentPage,
   });
 
+  final QuranReaderPalette palette;
   final QuranInfo info;
   final int activePage;
   final List<int> recentPages;
@@ -365,7 +267,6 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final useArabic = context.isArabicLocale;
-    final isRtl = context.isRtl;
     final info = widget.info;
     final safePage = info.isValidPage(widget.activePage)
         ? widget.activePage
@@ -390,8 +291,23 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
               ? l10n.singleAyahLabel(bounds[1])
               : l10n.ayahRangeLabel(bounds[1], bounds[3]))
         : l10n.ayahRangeLabel(bounds[1], totalAyahs);
-    final detailLine = '$ayahLabel • ${l10n.juzNumber(juzNum)}';
+    final detailLine =
+        '${l10n.pageNumber(safePage)} • $ayahLabel • ${l10n.juzNumber(juzNum)}';
     final pad = widget.isWide ? 24.0 : 20.0;
+
+    final splitOptions = [
+      for (final p in widget.recentPages)
+        SplitMenuOption(
+          key: ValueKey('hero_recent_page_$p'),
+          label: QuranDisplayData.getSuraName(
+            info.getSuraOnPage(p),
+            useArabicNames: useArabic,
+          ),
+          trailing: l10n.pageNumber(p),
+          selected: p == safePage,
+          onSelected: () => widget.onSelectRecentPage(p),
+        ),
+    ];
 
     return Container(
       decoration: BoxDecoration(
@@ -417,7 +333,6 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
         borderRadius: BorderRadius.circular(24),
         child: Stack(
           children: [
-            // Soft blurred circular decorative accents
             PositionedDirectional(
               end: -52,
               top: -52,
@@ -454,67 +369,73 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
               padding: EdgeInsets.all(pad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // Pulsing "Continue Reading" pill badge
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x26FFFFFF),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0x33FFFFFF)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FadeTransition(
+                            opacity: _pulseController,
+                            child: Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF6EE7B7),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              useArabic
+                                  ? l10n.continueReading
+                                  : l10n.continueReading.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: QuranTheme.uiFontFamily,
+                                fontFamilyFallback: QuranTheme.uiFontFallback,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: useArabic ? 0 : 0.85,
+                                color: const Color(0xFFD1FAE5),
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 12,
                     children: [
-                      Expanded(
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: widget.isWide ? 440 : 320,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Pulsing "Continue Reading" pill badge
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0x1FFFFFFF),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: const Color(0x2EFFFFFF),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  FadeTransition(
-                                    opacity: _pulseController,
-                                    child: Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF6EE7B7),
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      useArabic
-                                          ? l10n.continueReading
-                                          : l10n.continueReading.toUpperCase(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: QuranTheme.uiFontFamily,
-                                        fontFamilyFallback:
-                                            QuranTheme.uiFontFallback,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: useArabic ? 0 : 0.85,
-                                        color: const Color(0xFFD1FAE5),
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
                             Text(
                               headerTitle,
                               maxLines: 1,
@@ -526,78 +447,49 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
                                 fontFamilyFallback: useArabic
                                     ? const [QuranTheme.arabicFontFamily]
                                     : QuranTheme.displayFontFallback,
-                                fontSize: widget.isWide ? 26 : 22,
+                                fontSize: widget.isWide ? 28 : 24,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: useArabic ? 0 : -0.4,
                                 color: Colors.white,
                                 height: useArabic ? 1.3 : 1.15,
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             Text(
                               detailLine,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: QuranTheme.uiFontFamily,
                                 fontFamilyFallback: QuranTheme.uiFontFallback,
                                 fontSize: widget.isWide ? 13 : 12,
                                 fontWeight: FontWeight.w500,
-                                color: const Color(0xCCD1FAE5),
+                                color: const Color(0xD9D1FAE5),
                                 height: 1.3,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      // White pill Resume CTA
-                      Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(999),
-                        elevation: 2,
-                        shadowColor: const Color(0x33000000),
-                        child: InkWell(
-                          key: const ValueKey('home_continue_reading_card'),
-                          onTap: widget.onResume,
-                          borderRadius: BorderRadius.circular(999),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 9,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  l10n.resume,
-                                  style: TextStyle(
-                                    fontFamily: QuranTheme.displayFontFamily,
-                                    fontFamilyFallback:
-                                        QuranTheme.displayFontFallback,
-                                    fontSize: widget.isWide ? 13 : 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF064E3B),
-                                    height: 1.0,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Icon(
-                                  isRtl
-                                      ? Icons.arrow_back_rounded
-                                      : Icons.arrow_forward_rounded,
-                                  size: 14,
-                                  color: const Color(0xFF064E3B),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      SplitButton(
+                        primaryKey: const ValueKey('home_continue_reading_card'),
+                        triggerKey: const ValueKey('home_recent_pages_dropdown'),
+                        menuKey: const ValueKey('home_recent_pages_menu'),
+                        primaryLabel: l10n.resume,
+                        primaryIcon: Icons.play_arrow_rounded,
+                        dropdownTooltip: l10n.recentPagesTooltip,
+                        onPrimaryTap: widget.onResume,
+                        options: splitOptions,
+                        palette: widget.palette,
+                        primaryBackgroundColor: Colors.white,
+                        primaryForegroundColor: const Color(0xFF064E3B),
+                        triggerBackgroundColor: const Color(0xEBFFFFFF),
+                        triggerForegroundColor: const Color(0xFF064E3B),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  // Rounded linear progress bar
+                  const SizedBox(height: 18),
+                  // Rounded linear reading progress bar
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
@@ -639,7 +531,10 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
                             return Align(
                               alignment: AlignmentDirectional.centerStart,
                               child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 350),
+                                duration: M3EMotion.durationFor(
+                                  context,
+                                  const Duration(milliseconds: 350),
+                                ),
                                 curve: Curves.easeOutCubic,
                                 width: math.max(
                                   6.0,
@@ -662,90 +557,6 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
                       ),
                     ],
                   ),
-                  if (widget.recentPages.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.only(top: 12),
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: Color(0x26FFFFFF)),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            useArabic
-                                ? l10n.recentShortLabel
-                                : l10n.recentShortLabel.toUpperCase(),
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontFamily: QuranTheme.uiFontFamily,
-                              fontFamilyFallback: QuranTheme.uiFontFallback,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: useArabic ? 0 : 0.8,
-                              color: const Color(0xB3D1FAE5),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: SizedBox(
-                              height: 30,
-                              child: ShaderMask(
-                                blendMode: BlendMode.dstIn,
-                                shaderCallback: (bounds) => LinearGradient(
-                                  begin: isRtl
-                                      ? Alignment.centerRight
-                                      : Alignment.centerLeft,
-                                  end: isRtl
-                                      ? Alignment.centerLeft
-                                      : Alignment.centerRight,
-                                  colors: const [
-                                    Colors.white,
-                                    Colors.white,
-                                    Colors.transparent,
-                                  ],
-                                  stops: const [0.0, 0.88, 1.0],
-                                ).createShader(bounds),
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: 14,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      for (
-                                        var i = 0;
-                                        i < widget.recentPages.length;
-                                        i++
-                                      ) ...[
-                                        if (i > 0) const SizedBox(width: 6),
-                                        _RecentPagePill(
-                                          key: ValueKey(
-                                            'hero_recent_page_${widget.recentPages[i]}',
-                                          ),
-                                          label: l10n.pageNumber(
-                                            widget.recentPages[i],
-                                          ),
-                                          selected:
-                                              widget.recentPages[i] == safePage,
-                                          onTap: () => widget
-                                              .onSelectRecentPage(
-                                                widget.recentPages[i],
-                                              ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -756,441 +567,7 @@ class _ContinueReadingHeroCardState extends State<ContinueReadingHeroCard>
   }
 }
 
-class _RecentPagePill extends StatelessWidget {
-  const _RecentPagePill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? Colors.white : const Color(0x1CFFFFFF),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          height: 28,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: selected
-                ? null
-                : Border.all(color: const Color(0x26FFFFFF)),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              fontFamily: QuranTheme.uiFontFamily,
-              fontFamilyFallback: QuranTheme.uiFontFallback,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: selected ? const Color(0xFF064E3B) : Colors.white,
-              height: 1.0,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Daily reading goal bento tile displaying streak badge, completion %, and minutes.
-class DailyReadingGoalTile extends StatelessWidget {
-  const DailyReadingGoalTile({
-    super.key,
-    required this.palette,
-    required this.isDarkUi,
-    this.completedMinutes = 12,
-    this.targetMinutes = 15,
-    this.streakCount = 7,
-  });
-
-  final QuranReaderPalette palette;
-  final bool isDarkUi;
-  final int completedMinutes;
-  final int targetMinutes;
-  final int streakCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final pct = ((completedMinutes / math.max(1, targetMinutes)) * 100)
-        .round()
-        .clamp(0, 100);
-    final streakFg = isDarkUi
-        ? const Color(0xFFFBBF24)
-        : const Color(0xFFD97706);
-
-    return Container(
-      key: const ValueKey('home_daily_goal_tile'),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: palette.border),
-        boxShadow: [
-          BoxShadow(
-            color: palette.cardShadow,
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x1AF59E0B),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.local_fire_department_rounded,
-                        size: 13,
-                        color: streakFg,
-                      ),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          l10n.streakDays(streakCount),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: QuranTheme.uiFontFamily,
-                            fontFamilyFallback: QuranTheme.uiFontFallback,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: streakFg,
-                            height: 1.0,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$pct%',
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: QuranTheme.displayFontFamily,
-                  fontFamilyFallback: QuranTheme.displayFontFallback,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: palette.textMuted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '$completedMinutes',
-                      style: TextStyle(
-                        fontFamily: QuranTheme.displayFontFamily,
-                        fontFamilyFallback: QuranTheme.displayFontFallback,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: palette.textPrimary,
-                        height: 1.15,
-                      ),
-                    ),
-                    TextSpan(
-                      text: ' ${l10n.minutesGoal(targetMinutes)}',
-                      style: TextStyle(
-                        fontFamily: QuranTheme.uiFontFamily,
-                        fontFamilyFallback: QuranTheme.uiFontFallback,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: palette.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l10n.dailyReadingGoal,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: QuranTheme.uiFontFamily,
-                  fontFamilyFallback: QuranTheme.uiFontFallback,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: palette.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Interactive Quick Audio tile with play/pause toggle and animated 3-bar equalizer.
-class QuickAudioTile extends StatelessWidget {
-  const QuickAudioTile({
-    super.key,
-    required this.palette,
-    required this.isDarkUi,
-    required this.surahName,
-    required this.qariShortName,
-    required this.isPlaying,
-    required this.onTap,
-  });
-
-  final QuranReaderPalette palette;
-  final bool isDarkUi;
-  final String surahName;
-  final String qariShortName;
-  final bool isPlaying;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final useArabic = context.isArabicLocale;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isPlaying ? palette.activeCardBorder : palette.border,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: palette.cardShadow,
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(24),
-        child: InkWell(
-          key: const ValueKey('home_quick_audio_tile'),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isPlaying
-                            ? const Color(0xFF10B981)
-                            : const Color(0x1A10B981),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        size: 19,
-                        color: isPlaying
-                            ? Colors.white
-                            : (isDarkUi
-                                  ? const Color(0xFF34D399)
-                                  : const Color(0xFF059669)),
-                      ),
-                    ),
-                    AnimatedEqualizerBars(isPlaying: isPlaying),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      surahName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: useArabic
-                            ? QuranTheme.arabicUiFontFamily
-                            : QuranTheme.displayFontFamily,
-                        fontFamilyFallback: useArabic
-                            ? const [QuranTheme.arabicFontFamily]
-                            : QuranTheme.displayFontFallback,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: palette.textPrimary,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isPlaying
-                          ? l10n.recitingWithQari(qariShortName)
-                          : l10n.tapToListen,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: QuranTheme.uiFontFamily,
-                        fontFamilyFallback: QuranTheme.uiFontFallback,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: palette.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Animated 3-bar emerald equalizer driven by an [AnimationController] when playing.
-class AnimatedEqualizerBars extends StatefulWidget {
-  const AnimatedEqualizerBars({super.key, required this.isPlaying});
-
-  final bool isPlaying;
-
-  @override
-  State<AnimatedEqualizerBars> createState() => _AnimatedEqualizerBarsState();
-}
-
-class _AnimatedEqualizerBarsState extends State<AnimatedEqualizerBars>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    if (widget.isPlaying) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant AnimatedEqualizerBars oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isPlaying != oldWidget.isPlaying) {
-      if (widget.isPlaying && !MediaQuery.disableAnimationsOf(context)) {
-        _controller.repeat();
-      } else {
-        _controller.stop();
-      }
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (widget.isPlaying && !MediaQuery.disableAnimationsOf(context)) {
-      if (!_controller.isAnimating) {
-        _controller.repeat();
-      }
-    } else {
-      _controller.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  double _barHeight(double t, double phase, double idleHeight) {
-    if (!widget.isPlaying) return idleHeight;
-    final wave = (math.sin((t * 2 * math.pi) + phase) + 1.0) / 2.0;
-    return 5.5 + (wave * 10.5);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 16,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final t = _controller.value;
-          final color = widget.isPlaying
-              ? const Color(0xFF10B981)
-              : const Color(0x6610B981);
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _bar(_barHeight(t, 0.0, 6.0), color),
-              const SizedBox(width: 2.5),
-              _bar(_barHeight(t, 2.1, 10.0), color),
-              const SizedBox(width: 2.5),
-              _bar(_barHeight(t, 4.2, 6.0), color),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _bar(double height, Color color) {
-    return Container(
-      width: 3.5,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(999),
-      ),
-    );
-  }
-}
-
-/// Modern pill tab switcher for `Surahs`, `Juz'`, and `Saved (N)`.
+/// Material 3 Expressive connected tab switcher for `Surahs`, `Juz'`, and `Bookmarks`.
 class HomeSegmentedTabs extends StatelessWidget {
   const HomeSegmentedTabs({
     super.key,
@@ -1217,122 +594,32 @@ class HomeSegmentedTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeBg = isDarkUi
-        ? const Color(0xFF10B981)
-        : const Color(0xFF0F172A);
-    final activeFg = isDarkUi ? const Color(0xFF022C22) : Colors.white;
-
-    final row = Row(
-      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-      children: [
-        for (var i = 0; i < labels.length; i++) ...[
-          if (expand)
-            Expanded(
-              child: _SegmentedTabItem(
-                key: i < _tabKeys.length ? _tabKeys[i] : null,
-                label: labels[i],
-                isActive: i == selectedIndex,
-                activeBg: activeBg,
-                activeFg: activeFg,
-                inactiveFg: palette.textMuted,
-                onTap: () => onSelected(i),
-              ),
-            )
-          else
-            _SegmentedTabItem(
-              key: i < _tabKeys.length ? _tabKeys[i] : null,
-              label: labels[i],
-              isActive: i == selectedIndex,
-              activeBg: activeBg,
-              activeFg: activeFg,
-              inactiveFg: palette.textMuted,
-              onTap: () => onSelected(i),
-            ),
-        ],
-      ],
-    );
-
+    final isArabic = context.isArabicLocale;
     return Semantics(
       container: true,
       label: 'Quran Navigation',
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: palette.border),
-          boxShadow: [
-            BoxShadow(
-              color: palette.cardShadow,
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+      child: ConnectedButtonGroup(
+        palette: palette,
+        variant: ConnectedButtonVariant.surface,
+        expand: expand,
+        items: [
+          for (var i = 0; i < labels.length; i++)
+            ConnectedButtonItem(
+              key: i < _tabKeys.length ? _tabKeys[i] : null,
+              label: labels[i],
+              active: i == selectedIndex,
+              minHeight: 42.0,
+              fontSize: 13.0,
+              isArabicLabel: isArabic,
+              onTap: () => onSelected(i),
             ),
-          ],
-        ),
-        child: row,
+        ],
       ),
     );
   }
 }
 
-class _SegmentedTabItem extends StatelessWidget {
-  const _SegmentedTabItem({
-    super.key,
-    required this.label,
-    required this.isActive,
-    required this.activeBg,
-    required this.activeFg,
-    required this.inactiveFg,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isActive;
-  final Color activeBg;
-  final Color activeFg;
-  final Color inactiveFg;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      selected: isActive,
-      button: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
-            decoration: BoxDecoration(
-              color: isActive ? activeBg : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: QuranTheme.uiFontFamily,
-                fontFamilyFallback: QuranTheme.uiFontFallback,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: isActive ? activeFg : inactiveFg,
-                height: 1.2,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Quick revelation filter pills (`All`, `Makki`, `Madani`) shown on the Surahs tab.
+/// Connected revelation filter chips (`All`, `Makki`, `Madani`) shown on the Surahs tab.
 class RevelationFilterPills extends StatelessWidget {
   const RevelationFilterPills({
     super.key,
@@ -1350,9 +637,18 @@ class RevelationFilterPills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final isArabic = context.isArabicLocale;
     final options = [
-      (SurahRevelationFilter.all, l10n.filterAll, const ValueKey('home_filter_all')),
-      (SurahRevelationFilter.makki, l10n.makki, const ValueKey('home_filter_makki')),
+      (
+        SurahRevelationFilter.all,
+        l10n.filterAll,
+        const ValueKey('home_filter_all'),
+      ),
+      (
+        SurahRevelationFilter.makki,
+        l10n.makki,
+        const ValueKey('home_filter_makki'),
+      ),
       (
         SurahRevelationFilter.madani,
         l10n.madani,
@@ -1360,17 +656,26 @@ class RevelationFilterPills extends StatelessWidget {
       ),
     ];
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
+    return ConnectedButtonGroup(
+      palette: palette,
+      variant: ConnectedButtonVariant.surface,
+      expand: false,
+      items: [
         for (final (filter, label, key) in options)
-          _RevelationPillButton(
+          ConnectedButtonItem(
             key: key,
             label: label,
-            selected: selected == filter,
-            palette: palette,
-            isDarkUi: isDarkUi,
+            active: selected == filter,
+            minHeight: 40.0,
+            fontSize: 12.0,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            isArabicLabel: isArabic,
+            activeBackgroundColor: isDarkUi
+                ? const Color(0x4010B981)
+                : const Color(0xFF0F172A),
+            activeForegroundColor: isDarkUi
+                ? const Color(0xFF6EE7B7)
+                : Colors.white,
             onTap: () => onSelected(filter),
           ),
       ],
@@ -1378,68 +683,9 @@ class RevelationFilterPills extends StatelessWidget {
   }
 }
 
-class _RevelationPillButton extends StatelessWidget {
-  const _RevelationPillButton({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.palette,
-    required this.isDarkUi,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final QuranReaderPalette palette;
-  final bool isDarkUi;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = selected
-        ? (isDarkUi ? const Color(0x3310B981) : const Color(0x2610B981))
-        : (isDarkUi
-              ? const Color(0x0DFFFFFF)
-              : palette.surface.withValues(alpha: 0.85));
-    final fg = selected
-        ? (isDarkUi ? const Color(0xFF6EE7B7) : const Color(0xFF047857))
-        : palette.textMuted;
-    final borderColor = selected ? const Color(0x4D10B981) : palette.border;
-
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: borderColor),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              fontFamily: QuranTheme.uiFontFamily,
-              fontFamilyFallback: QuranTheme.uiFontFallback,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: fg,
-              height: 1.15,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Modern `rounded-[18]` bento Surah card with zero-padded squircle badge,
-/// crisp RTL `IBM Plex Sans Arabic` name, page label, and bookmark toggle.
+/// M3E segmented Surah row with scalloped Cookie-8 [M3ShapeBadge], bold
+/// `Outfit` English title, RTL `IBM Plex Sans Arabic` name, page label, and
+/// bookmark toggle.
 class SurahBentoCard extends StatelessWidget {
   const SurahBentoCard({
     super.key,
@@ -1452,6 +698,9 @@ class SurahBentoCard extends StatelessWidget {
     required this.useArabic,
     required this.onTap,
     required this.onToggleBookmark,
+    this.onLongPress,
+    this.index = 0,
+    this.total = 1,
   });
 
   final QuranReaderPalette palette;
@@ -1463,6 +712,9 @@ class SurahBentoCard extends StatelessWidget {
   final bool useArabic;
   final VoidCallback onTap;
   final VoidCallback onToggleBookmark;
+  final VoidCallback? onLongPress;
+  final int index;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
@@ -1473,187 +725,130 @@ class SurahBentoCard extends StatelessWidget {
     final badgeText = useArabic
         ? QuranDisplayData.toArabicNumber(sura)
         : sura.toString().padLeft(2, '0');
-    final cardBg = isCurrent ? palette.activeCardBg : palette.surface;
-    final cardBorder = isCurrent ? palette.activeCardBorder : palette.border;
-    final badgeBg = isCurrent
-        ? const Color(0xFF10B981)
-        : (isDarkUi ? const Color(0x0FFFFFFF) : const Color(0xFFF1F5F9));
-    final badgeFg = isCurrent
-        ? Colors.white
-        : (isDarkUi ? const Color(0xFFE2E8F0) : const Color(0xFF334155));
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: palette.cardShadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+    return SegmentedListItem(
+      index: index,
+      total: total,
+      isActive: isCurrent,
+      palette: palette,
+      tapKey: ValueKey('surah_card_$sura'),
+      onTap: onTap,
+      onLongPress: onLongPress,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          M3ShapeBadge(
+            label: badgeText,
+            active: isCurrent,
+            isDarkUi: isDarkUi,
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          key: ValueKey('surah_card_$sura'),
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                // Zero-padded squircle badge
-                Container(
-                  width: 44,
-                  height: 44,
-                  padding: const EdgeInsets.all(4),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: isCurrent
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x4010B981),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ]
-                        : null,
+                Text(
+                  QuranDisplayData.getSuraName(
+                    sura,
+                    useArabicNames: useArabic,
                   ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      badgeText,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: QuranTheme.displayFontFamily,
-                        fontFamilyFallback: QuranTheme.displayFontFallback,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: badgeFg,
-                      ),
-                    ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: useArabic
+                        ? QuranTheme.arabicUiFontFamily
+                        : QuranTheme.displayFontFamily,
+                    fontFamilyFallback: useArabic
+                        ? const [QuranTheme.arabicFontFamily]
+                        : QuranTheme.displayFontFallback,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: useArabic ? 0 : -0.2,
+                    color: palette.textPrimary,
+                    height: 1.25,
                   ),
                 ),
-                const SizedBox(width: 12),
-                // Middle name & compact metadata (no translation subtitle)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        QuranDisplayData.getSuraName(
-                          sura,
-                          useArabicNames: useArabic,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: useArabic
-                              ? QuranTheme.arabicUiFontFamily
-                              : QuranTheme.displayFontFamily,
-                          fontFamilyFallback: useArabic
-                              ? const [QuranTheme.arabicFontFamily]
-                              : QuranTheme.displayFontFallback,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: useArabic ? 0 : -0.2,
-                          color: palette.textPrimary,
-                          height: 1.25,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$typeLabel • ${l10n.ayahCount(ayahs)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: QuranTheme.uiFontFamily,
-                          fontFamilyFallback: QuranTheme.uiFontFallback,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: palette.textMuted,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Right Arabic title + Page label
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      QuranDisplayData.getSuraArabicName(sura),
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      style: QuranTheme.arabicUiStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                        color: palette.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.pageNumber(page),
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: QuranTheme.uiFontFamily,
-                        fontFamilyFallback: QuranTheme.uiFontFallback,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: palette.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 6),
-                // Interactive bookmark button
-                Tooltip(
-                  message: isBookmarked ? l10n.bookmarkedLabel : l10n.bookmarkAyah,
-                  child: Material(
-                    color: isBookmarked
-                        ? const Color(0x2610B981)
-                        : Colors.transparent,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      key: ValueKey('surah_bookmark_$sura'),
-                      customBorder: const CircleBorder(),
-                      onTap: onToggleBookmark,
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: Icon(
-                          isBookmarked
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          size: 17,
-                          color: isBookmarked
-                              ? (isDarkUi
-                                    ? const Color(0xFF34D399)
-                                    : const Color(0xFF059669))
-                              : palette.textMuted.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  '$typeLabel • ${l10n.ayahCount(ayahs)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: QuranTheme.uiFontFamily,
+                    fontFamilyFallback: QuranTheme.uiFontFallback,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: palette.textMuted,
+                    height: 1.25,
                   ),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                QuranDisplayData.getSuraArabicName(sura),
+                textDirection: TextDirection.rtl,
+                maxLines: 1,
+                style: QuranTheme.arabicUiStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                  color: palette.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.pageNumber(page),
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: QuranTheme.uiFontFamily,
+                  fontFamilyFallback: QuranTheme.uiFontFallback,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: palette.textMuted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+          Tooltip(
+            message: isBookmarked ? l10n.bookmarkedLabel : l10n.bookmarkAyah,
+            child: Material(
+              color: isBookmarked
+                  ? const Color(0x2610B981)
+                  : Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                key: ValueKey('surah_bookmark_$sura'),
+                customBorder: const CircleBorder(),
+                onTap: onToggleBookmark,
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(
+                    isBookmarked
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    size: 18,
+                    color: isBookmarked
+                        ? (isDarkUi
+                              ? const Color(0xFF34D399)
+                              : const Color(0xFF059669))
+                        : palette.textMuted.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

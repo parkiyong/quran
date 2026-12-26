@@ -291,6 +291,8 @@ class _AudioManagerScreenState extends State<AudioManagerScreen> {
 
                   return ManagerListCard(
                     key: ValueKey('audio_surah_card_$sura'),
+                    index: index,
+                    total: filteredSuras.length,
                     badge: badge,
                     badgeKey: ValueKey('audio_badge_$sura'),
                     title: suraName,

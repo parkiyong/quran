@@ -425,11 +425,11 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
                         IconButton(
                           key: ValueKey('translation_move_up_${t.id}'),
                           tooltip: wl.reorderItemUp,
-                          iconSize: 17,
+                          iconSize: 18,
                           visualDensity: VisualDensity.compact,
                           constraints: const BoxConstraints(
-                            minWidth: 36,
-                            minHeight: 36,
+                            minWidth: 40,
+                            minHeight: 40,
                           ),
                           padding: EdgeInsets.zero,
                           color: palette.textSecondary,
@@ -441,11 +441,11 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
                         IconButton(
                           key: ValueKey('translation_move_down_${t.id}'),
                           tooltip: wl.reorderItemDown,
-                          iconSize: 17,
+                          iconSize: 18,
                           visualDensity: VisualDensity.compact,
                           constraints: const BoxConstraints(
-                            minWidth: 36,
-                            minHeight: 36,
+                            minWidth: 40,
+                            minHeight: 40,
                           ),
                           padding: EdgeInsets.zero,
                           color: palette.textSecondary,
@@ -460,6 +460,8 @@ class _TranslationManagerScreenState extends State<TranslationManagerScreen> {
 
                   return ManagerListCard(
                     key: ValueKey('translation_card_${t.id}'),
+                    index: index,
+                    total: filtered.length,
                     badge: code.isNotEmpty ? code : '??',
                     badgeKey: ValueKey('translation_badge_${t.id}'),
                     title: t.displayName,

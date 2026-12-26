@@ -11,6 +11,7 @@ import 'package:quran/core/models/quran_models.dart';
 import 'package:quran/data/audio/audio_player_adapter.dart';
 import 'package:quran/l10n/generated/app_localizations.dart';
 import 'package:quran/ui/app_scope.dart';
+import 'package:quran/ui/m3e/m3e_primitives.dart';
 import 'package:quran/ui/reader/pager_screen.dart';
 import 'package:quran/ui/theme/quran_theme.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -525,20 +526,38 @@ void main() {
                 );
               }
 
-              final dockRect = tester.getRect(
-                find.byKey(const ValueKey('floating_audio_dock')),
+              final dockFinder = find.byKey(
+                const ValueKey('floating_audio_dock'),
               );
+              final dockRect = tester.getRect(dockFinder);
+              final dockBox = tester.widget<DecoratedBox>(dockFinder);
+              expect(
+                (dockBox.decoration as BoxDecoration).borderRadius,
+                BorderRadius.circular(M3EShapes.floatingDockRadius),
+              );
+              expect(
+                find.byKey(const ValueKey('audio_wavy_progress')),
+                findsOneWidget,
+              );
+              expect(find.byType(ConnectedButtonGroup), findsWidgets);
 
               if (viewMode == ReaderViewMode.mushafPage) {
-                final paperRect = tester.getRect(
-                  find.byKey(const ValueKey('mushaf_paper_card_77')),
+                final paperFinder = find.byKey(
+                  const ValueKey('mushaf_paper_card_77'),
                 );
+                final paperBox = tester.widget<DecoratedBox>(paperFinder);
+                expect(
+                  (paperBox.decoration as BoxDecoration).borderRadius,
+                  BorderRadius.circular(M3EShapes.mushafCardRadius),
+                );
+                final paperRect = tester.getRect(paperFinder);
                 expect(
                   paperRect.bottom,
                   lessThanOrEqualTo(dockRect.top + 0.5),
                   reason: 'Mushaf paper card must not overlap floating audio dock',
                 );
               } else {
+                expect(find.byType(SegmentedListItem), findsWidgets);
                 // Scroll to the very bottom and confirm last card clears dock
                 final listFinder = find.descendant(
                   of: find.byType(ListView),

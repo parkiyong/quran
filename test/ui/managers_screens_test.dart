@@ -13,6 +13,7 @@ import 'package:quran/l10n/generated/app_localizations.dart';
 import 'package:quran/state/settings_store.dart';
 import 'package:quran/ui/app_scope.dart';
 import 'package:quran/ui/audio/audio_bar.dart';
+import 'package:quran/ui/m3e/m3e_primitives.dart';
 import 'package:quran/ui/managers/manager_widgets.dart';
 import 'package:quran/ui/theme/quran_theme.dart';
 import 'package:quran/ui/translations/translation_manager_screen.dart';
@@ -380,13 +381,11 @@ void main() {
       expect(find.byKey(const ValueKey('audio_delete_1')), findsOneWidget);
       expect(find.textContaining('1 of 114 Surahs saved'), findsOneWidget);
 
-      final badgeBox = tester.widget<AnimatedContainer>(
+      final badge = tester.widget<M3ShapeBadge>(
         find.byKey(const ValueKey('audio_badge_1')),
       );
-      expect(
-        (badgeBox.decoration as BoxDecoration).color,
-        const Color(0xFF10B981),
-      );
+      expect(badge.active, isTrue);
+      expect(badge.effectiveFillColor, const Color(0xFF10B981));
 
       // Pending filter excludes downloaded Surah 1
       await tester.tap(find.byKey(const ValueKey('audio_filter_pending')));
@@ -549,13 +548,11 @@ void main() {
         ),
         findsOneWidget,
       );
-      final badgeBox = tester.widget<AnimatedContainer>(
+      final badge = tester.widget<M3ShapeBadge>(
         find.byKey(const ValueKey('translation_badge_1')),
       );
-      expect(
-        (badgeBox.decoration as BoxDecoration).color,
-        const Color(0xFF10B981),
-      );
+      expect(badge.active, isTrue);
+      expect(badge.effectiveFillColor, const Color(0xFF10B981));
       expect(
         deps.settingsStore.settings.activeTranslationFileNames,
         ['quran.am.sadiq.db'],
@@ -734,17 +731,13 @@ void main() {
               find.byKey(const ValueKey('audio_surah_card_2')),
             );
 
-            if (size.width < 768) {
-              expect(card1.left, closeTo(card2.left, 0.5));
-              expect(card2.top, greaterThan(card1.bottom - 1));
-            } else {
-              expect(card1.top, closeTo(card2.top, 0.5));
-              if (locale.languageCode == 'en') {
-                expect(card2.left, greaterThan(card1.right));
-              } else {
-                expect(card1.left, greaterThan(card2.right));
-              }
-            }
+            // Unified single-column segmented list with 2dp vertical gap
+            expect(card1.left, closeTo(card2.left, 0.5));
+            expect(
+              card2.top - card1.bottom,
+              closeTo(M3EShapes.groupGap, 0.5),
+            );
+            expect(card1.width, lessThanOrEqualTo(768.0));
 
             for (final k in const [
               'audio_manager_back',
@@ -787,17 +780,13 @@ void main() {
               find.byKey(const ValueKey('translation_card_2')),
             );
 
-            if (size.width < 768) {
-              expect(card1.left, closeTo(card2.left, 0.5));
-              expect(card2.top, greaterThan(card1.bottom - 1));
-            } else {
-              expect(card1.top, closeTo(card2.top, 0.5));
-              if (locale.languageCode == 'en') {
-                expect(card2.left, greaterThan(card1.right));
-              } else {
-                expect(card1.left, greaterThan(card2.right));
-              }
-            }
+            // Unified single-column segmented list with 2dp vertical gap
+            expect(card1.left, closeTo(card2.left, 0.5));
+            expect(
+              card2.top - card1.bottom,
+              closeTo(M3EShapes.groupGap, 0.5),
+            );
+            expect(card1.width, lessThanOrEqualTo(768.0));
 
             for (final k in const [
               'translation_manager_back',

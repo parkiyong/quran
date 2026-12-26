@@ -747,4 +747,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String recitingSurahToast(String surah) {
     return 'Reciting Surah $surah';
   }
+
+  @override
+  String openPageAction(int page) {
+    return 'Open Page $page';
+  }
+
+  @override
+  String get quickActionsTooltip => 'Quick Actions';
+
+  @override
+  String get recentPagesTooltip => 'Recent pages';
 }

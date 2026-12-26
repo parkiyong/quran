@@ -120,7 +120,7 @@ void main() {
     expect(find.text('القرآن الكريم'), findsOneWidget);
     expect(find.text('السور'), findsOneWidget);
     expect(find.text('الأجزاء'), findsOneWidget);
-    expect(find.text('المحفوظة (0)'), findsOneWidget);
+    expect(find.text('العلامات'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byType(QuranHomeScreen))),
       TextDirection.rtl,

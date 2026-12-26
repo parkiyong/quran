@@ -11,6 +11,7 @@ import 'package:quran/data/audio/audio_player_adapter.dart';
 import 'package:quran/l10n/generated/app_localizations.dart';
 import 'package:quran/state/settings_store.dart';
 import 'package:quran/ui/app_scope.dart';
+import 'package:quran/ui/m3e/m3e_primitives.dart';
 import 'package:quran/ui/settings/settings_screen.dart';
 import 'package:quran/ui/settings/settings_widgets.dart';
 import 'package:quran/ui/theme/quran_theme.dart';
@@ -610,6 +611,27 @@ void main() {
               expect(sz.height, greaterThanOrEqualTo(44));
               expect(sz.width, greaterThanOrEqualTo(44));
             }
+
+            // Verify M3E primitives and zero hairline dividers
+            expect(find.byType(ConnectedButtonGroup), findsOneWidget);
+            expect(find.byType(SegmentedListGroup), findsNWidgets(3));
+            expect(find.byType(Divider), findsNothing);
+            final rowMushafRect = tester.getRect(
+              find.ancestor(
+                of: find.byKey(const ValueKey('settings_row_mushaf')),
+                matching: find.byType(SegmentedListItem),
+              ),
+            );
+            final rowTransRect = tester.getRect(
+              find.ancestor(
+                of: find.byKey(const ValueKey('settings_row_translations')),
+                matching: find.byType(SegmentedListItem),
+              ),
+            );
+            expect(
+              rowTransRect.top - rowMushafRect.bottom,
+              closeTo(M3EShapes.groupGap, 0.5),
+            );
 
             expect(tester.takeException(), isNull);
           },
